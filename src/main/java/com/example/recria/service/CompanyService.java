@@ -87,6 +87,14 @@ public class CompanyService {
         }
     }
 
+    /** 企業を紐づく予定・振り返りごと削除する（API-12）。本人以外・存在しない企業は404。 */
+    @Transactional
+    public void delete(Long userId, Long companyId) {
+        if (companyRepository.delete(companyId, userId) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, COMPANY_NOT_FOUND);
+        }
+    }
+
     /** 指定した時間帯と重なる自分の予定を取得する（FR-06）。 */
     public List<EventResponse> findOverlaps(Long userId, OffsetDateTime startAt, OffsetDateTime endAt) {
         List<Event> overlaps = eventRepository.findOverlaps(userId, startAt, endAt, null);

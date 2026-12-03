@@ -222,7 +222,44 @@ class CompanyControllerTest {
         verify(companyService, never()).update(any(), any(), any());
     }
 
-    static final String FUTURE = OffsetDateTime.now(ZoneOffset.ofHours(9)).plusDays(10)
+    @Test
+    void delete_削除して一覧へリダイレクトしflashを表示する() throws Exception {
+        mockMvc.perform(post("/company/5/delete").with(user(EMAIL)).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/company"))
+                .andExpect(flash().attribute("message", "企業情報を削除しました"));
+        verify(companyService).delete(USER_ID, 5L);
+    }
+
+    @Test
+    void delete_他人の企業や存在しない企業は404() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "企業情報が見つかりません"))
+                .when(companyService).delete(USER_ID, 99L);
+
+        mockMvc.perform(post("/company/99/delete").with(user(EMAIL)).with(csrf()))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("企業情報が見つかりません")));
+    }
+
+    @Test
+    void delete_CSRFトークンが無ければ削除しない() throws Exception {
+        mockMvc.perform(post("/company/5/delete").with(user(EMAIL)))
+                .andExpect(status().isForbidden());
+        verify(companyService, never()).delete(any(), any());
+    }
+
+    @Test
+    void detail_確認ダイアログ付きの削除ボタンを表示する() throws Exception {
+        when(companyService.getDetail(USER_ID, 5L)).thenReturn(company(5L, "テスト株式会社"));
+
+        mockMvc.perform(get("/company/5").with(user(EMAIL)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"/company/5/delete\"")))
+                .andExpect(content().string(containsString("method=\"post\"")))
+                .andExpect(content().string(containsString("return confirm(")));
+    }
+
+    static final String FUTURE =OffsetDateTime.now(ZoneOffset.ofHours(9)).plusDays(10)
             .withHour(10).withMinute(0).toLocalDateTime().toString().substring(0, 16);
     static final String FUTURE_END = FUTURE.substring(0, 11) + "11:00";
 

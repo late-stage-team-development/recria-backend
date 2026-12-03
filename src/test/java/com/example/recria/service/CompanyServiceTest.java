@@ -157,6 +157,24 @@ class CompanyServiceTest {
     }
 
     @Test
+    void delete_user_idを条件に含めて削除する() {
+        when(companyRepository.delete(10L, USER_ID)).thenReturn(1);
+
+        companyService.delete(USER_ID, 10L);
+
+        verify(companyRepository).delete(10L, USER_ID);
+    }
+
+    @Test
+    void delete_削除件数0なら404() {
+        when(companyRepository.delete(99L, USER_ID)).thenReturn(0);
+
+        assertThatThrownBy(() -> companyService.delete(USER_ID, 99L))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("企業情報が見つかりません");
+    }
+
+    @Test
     void getForEdit_現在の値を初期値にする() {
         when(companyRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(company(10L, "テスト株式会社")));
 

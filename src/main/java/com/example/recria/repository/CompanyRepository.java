@@ -93,8 +93,20 @@ public class CompanyRepository {
                 company.getCompanyId(), company.getUserId());
     }
 
-    /** ログインユーザー本人の企業のみ削除する。 */
+    /**
+     * ログインユーザー本人の企業を、紐づく予定・振り返りごと削除する。
+     * 外部キーに ON DELETE CASCADE が無いため、reflections → events → companies の順に消す。
+     * どのSQLも companies.user_id を条件に含め、他人のデータを消さないようにする。
+     * 呼び出し側でトランザクションを張ること。
+     *
+     * @return 削除した企業の件数（本人の企業でなければ0）
+     */
     public int delete(Long companyId, Long userId) {
+        jdbcTemplate.update("DELETE FROM reflections WHERE event_id IN (" +
+                "SELECT e.event_id FROM events e JOIN companies c ON c.company_id = e.company_id " +
+                "WHERE c.company_id = ? AND c.user_id = ?)", companyId, userId);
+        jdbcTemplate.update("DELETE FROM events WHERE company_id IN (" +
+                "SELECT c.company_id FROM companies c WHERE c.company_id = ? AND c.user_id = ?)", companyId, userId);
         return jdbcTemplate.update("DELETE FROM companies WHERE company_id = ? AND user_id = ?", companyId, userId);
     }
 }

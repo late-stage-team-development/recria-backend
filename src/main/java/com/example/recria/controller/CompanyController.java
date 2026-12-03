@@ -137,6 +137,14 @@ public class CompanyController {
         return "redirect:/company/" + companyId;
     }
 
+    /** API-12 企業削除。紐づく予定・振り返りも削除し、企業一覧へ戻る。 */
+    @PostMapping("/company/{companyId}/delete")
+    public String delete(@PathVariable Long companyId, Authentication auth, RedirectAttributes redirectAttributes) {
+        companyService.delete(currentUserId(auth), companyId);
+        redirectAttributes.addFlashAttribute("message", "企業情報を削除しました");
+        return "redirect:/company";
+    }
+
     /**
      * ログイン中のユーザーIDを取得する。
      * 認証（A担当）の実装が決まったら、ここだけ差し替える。

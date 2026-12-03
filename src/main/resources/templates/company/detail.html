@@ -30,6 +30,11 @@
        th:href="@{/company/{cid}/{eid}/reflection(cid=${company.companyId},eid=${event.eventId})}">振り返りを見る・書く</a>
 </div>
 
+<form th:action="@{/company/{id}/delete(id=${company.companyId})}" method="post"
+      onsubmit="return confirm('この企業と、紐づく予定・振り返りをすべて削除します。よろしいですか？');">
+    <button type="submit" class="btn btn-danger">企業を削除</button>
+</form>
+
 <nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
 </body>
 </html>
