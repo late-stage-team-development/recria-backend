@@ -83,7 +83,34 @@ class CompanyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/list"))
                 .andExpect(content().string(containsString("テスト株式会社")))
-                .andExpect(content().string(containsString("/company/5")));
+                .andExpect(content().string(containsString("/company/5")))
+                .andExpect(content().string(containsString("登録企業・1社")))
+                .andExpect(content().string(containsString("これからの予定はありません")))
+                .andExpect(content().string(not(containsString("検索語をクリア"))));
+    }
+
+    @Test
+    void list_次の予定を1行で表示する() throws Exception {
+        CompanyResponse company = company(5L, "テスト株式会社");
+        EventResponse next = new EventResponse();
+        next.setEventName("一次面接");
+        next.setStartAt(OffsetDateTime.of(2026, 12, 8, 10, 0, 0, 0, ZoneOffset.ofHours(9)));
+        company.setNextEvent(next);
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company));
+
+        mockMvc.perform(get("/company").with(user(EMAIL)))
+                .andExpect(content().string(containsString("次の予定：12/8")))
+                .andExpect(content().string(containsString("一次面接")));
+    }
+
+    @Test
+    void list_検索中はクリアボタンと検索結果の件数を表示する() throws Exception {
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
+
+        mockMvc.perform(get("/company").param("keyword", "テスト").with(user(EMAIL)))
+                .andExpect(content().string(containsString("aria-label=\"検索語をクリア\"")))
+                .andExpect(content().string(containsString("検索結果・1社")))
+                .andExpect(content().string(containsString("role=\"search\"")));
     }
 
     @Test
@@ -101,6 +128,7 @@ class CompanyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("search", "keyword"))
                 .andExpect(content().string(containsString("検索キーワードは100文字以内で入力して下さい")))
+                .andExpect(content().string(containsString("aria-describedby=\"keyword-error\"")))
                 .andExpect(content().string(not(containsString("該当する企業がありません"))));
         verify(companyService, never()).search(any(), any());
     }

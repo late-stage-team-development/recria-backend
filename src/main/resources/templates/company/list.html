@@ -3,24 +3,48 @@
 <head th:replace="~{fragments/layout :: head('企業一覧')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('企業一覧', null)}"></header>
+<p class="page-sub">登録した企業と、次の予定を確認できます</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<form th:action="@{/company}" method="get" th:object="${search}" class="search-form">
-    <input type="search" th:field="*{keyword}" placeholder="企業名で検索" aria-label="企業名で検索">
+<main>
+<form th:action="@{/company}" method="get" th:object="${search}" role="search" class="search-form">
+    <div class="search-box" th:classappend="${#fields.hasErrors('keyword')} ? 'has-error'">
+        <svg th:replace="~{fragments/layout :: icon('search')}"></svg>
+        <input type="search" th:field="*{keyword}" placeholder="企業名で検索" aria-label="企業名で検索"
+               th:attr="aria-invalid=${#fields.hasErrors('keyword')} ? 'true', aria-describedby=${#fields.hasErrors('keyword')} ? 'keyword-error'">
+        <a th:if="${searched}" th:href="@{/company}" class="icon-btn" aria-label="検索語をクリア">
+            <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+        </a>
+    </div>
     <button type="submit" class="btn">検索</button>
 </form>
-<div class="error-text" th:if="${#fields.hasErrors('search.keyword')}" th:errors="${search.keyword}"></div>
+<p id="keyword-error" class="error-text" th:if="${#fields.hasErrors('search.keyword')}" th:errors="${search.keyword}"></p>
 
-<a th:href="@{/register}" class="btn btn-sub">＋ 企業を登録</a>
-
-<div th:if="${companies.isEmpty() and !#fields.hasErrors('search.*')}" class="empty"
-     th:text="${searched} ? #{company.search.empty} : #{company.list.empty}">該当する企業がありません</div>
-
-<a th:each="company : ${companies}" th:href="@{/company/{id}(id=${company.companyId})}" class="card card-link">
-    <div class="title" th:text="${company.companyName}">企業名</div>
-    <div class="sub" th:if="${company.companyInfo != null and !company.companyInfo.isBlank()}"
-         th:text="${#strings.abbreviate(company.companyInfo, 40)}">企業情報</div>
+<a th:href="@{/register}" class="btn">
+    <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>企業を登録
 </a>
+
+<section class="section" aria-labelledby="company-list-title">
+    <div class="section-head">
+        <h2 id="company-list-title"
+            th:text="(${searched} ? '検索結果・' : '登録企業・') + ${#lists.size(companies)} + '社'">登録企業・3社</h2>
+    </div>
+
+    <p th:if="${companies.isEmpty() and !#fields.hasErrors('search.*')}" class="empty"
+       th:text="${searched} ? #{company.search.empty} : #{company.list.empty}">該当する企業がありません</p>
+
+    <a th:each="company : ${companies}" th:href="@{/company/{id}(id=${company.companyId})}" class="card card-link">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+        <span class="grow">
+            <span class="company-name" th:text="${company.companyName}">企業名</span>
+            <span class="sub one-line" th:if="${company.nextEvent != null}"
+                  th:text="'次の予定：' + ${#temporals.format(company.nextEvent.startAt, 'M/d（E）')} + ${company.nextEvent.eventName}">次の予定：12/5（土） ES提出</span>
+            <span class="sub one-line" th:if="${company.nextEvent == null}">これからの予定はありません</span>
+        </span>
+        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+    </a>
+</section>
+</main>
 
 <nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
 </body>

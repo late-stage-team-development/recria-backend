@@ -9,13 +9,16 @@ import com.example.recria.entity.Company;
 import com.example.recria.entity.Event;
 import com.example.recria.repository.CompanyRepository;
 import com.example.recria.repository.EventRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -28,17 +31,36 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final EventRepository eventRepository;
+    private final Clock clock;
 
+    @Autowired
     public CompanyService(CompanyRepository companyRepository, EventRepository eventRepository) {
-        this.companyRepository = companyRepository;
-        this.eventRepository = eventRepository;
+        this(companyRepository, eventRepository, Clock.system(TOKYO));
     }
 
-    /** ログインユーザーの企業を企業名で検索する。キーワードが空なら全件を返す。 */
+    CompanyService(CompanyRepository companyRepository, EventRepository eventRepository, Clock clock) {
+        this.companyRepository = companyRepository;
+        this.eventRepository = eventRepository;
+        this.clock = clock;
+    }
+
+    /**
+     * ログインユーザーの企業を企業名で検索する。キーワードが空なら全件を返す。
+     * 一覧表示用に、各企業のこれから始まる直近の予定（nextEvent）も付ける。
+     */
     public List<CompanyResponse> search(Long userId, CompanySearchRequest request) {
         String keyword = request == null ? null : request.getKeyword();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         return companyRepository.findAll(userId, keyword).stream()
-                .map(company -> toCompanyResponse(company, null))
+                .map(company -> {
+                    CompanyResponse response = toCompanyResponse(company, null);
+                    response.setNextEvent(eventRepository.findByCompanyId(company.getCompanyId()).stream()
+                            .filter(event -> event.getStartAt().isAfter(now))
+                            .min(Comparator.comparing(Event::getStartAt))
+                            .map(event -> toEventResponse(event, company.getCompanyName()))
+                            .orElse(null));
+                    return response;
+                })
                 .toList();
     }
 

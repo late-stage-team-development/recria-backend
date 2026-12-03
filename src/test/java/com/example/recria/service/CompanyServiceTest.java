@@ -85,6 +85,26 @@ class CompanyServiceTest {
     }
 
     @Test
+    void search_これから始まる予定のうち最も近いものを次の予定にする() {
+        // 現在時刻：2026/12/03 12:00（日本時間）
+        OffsetDateTime now = OffsetDateTime.of(2026, 12, 3, 12, 0, 0, 0, ZoneOffset.ofHours(9));
+        companyService = new CompanyService(companyRepository, eventRepository,
+                java.time.Clock.fixed(now.toInstant(), java.time.ZoneId.of("UTC")));
+        when(companyRepository.findAll(USER_ID, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
+        when(eventRepository.findByCompanyId(1L)).thenReturn(List.of(
+                event(11L, 1L, now.plusDays(5), "面接"),
+                event(12L, 1L, now.minusDays(1), "面接"),
+                event(13L, 1L, now.plusDays(2), "ES締切")));
+        when(eventRepository.findByCompanyId(2L)).thenReturn(List.of(event(21L, 2L, now.minusHours(1), "説明会")));
+
+        List<CompanyResponse> result = companyService.search(USER_ID, new CompanySearchRequest());
+
+        assertThat(result.get(0).getNextEvent().getEventId()).isEqualTo(13L);
+        assertThat(result.get(0).getNextEvent().getCompanyName()).isEqualTo("A社");
+        assertThat(result.get(1).getNextEvent()).isNull();
+    }
+
+    @Test
     void search_キーワード未指定なら全件検索になる() {
         when(companyRepository.findAll(USER_ID, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
 

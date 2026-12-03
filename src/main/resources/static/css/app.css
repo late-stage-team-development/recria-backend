@@ -239,8 +239,35 @@ textarea { min-height: 120px; resize: vertical; }
 .btn-sub:hover { background: #fafafa; }
 .btn-danger { background: #fff; color: var(--danger); border-color: var(--danger); }
 .search-form { display: flex; gap: 8px; }
-.search-form input { flex: 1; }
-.search-form .btn { width: auto; margin: 0; }
+.search-form .btn { width: auto; margin: 0; padding: 12px 18px; }
+.search-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 0 2px 0 12px;
+    border: 1px solid var(--border-input);
+    border-radius: 12px;
+    background: #fff;
+}
+.search-box:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.search-box.has-error { border-color: var(--danger); }
+.search-box input[type=search] {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+.search-box input[type=search]:focus-visible { outline: none; }
+.search-box input[type=search]::-webkit-search-cancel-button { display: none; }
+
+/* 企業カード */
+.company-name { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.one-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 下タブ ---------- */
 .tabbar {

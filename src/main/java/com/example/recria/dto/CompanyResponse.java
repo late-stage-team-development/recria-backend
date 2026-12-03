@@ -10,6 +10,8 @@ public class CompanyResponse {
     private String companyInfo;
     private String companyMemo;
     private List<EventResponse> events;
+    /** 一覧画面用：これから始まる予定のうち最も近いもの（なければ null）。 */
+    private EventResponse nextEvent;
 
     public Long getCompanyId() {
         return companyId;
@@ -50,5 +52,12 @@ public class CompanyResponse {
     public void setEvents(List<EventResponse> events) {
         this.events = events;
     }
-}
 
+    public EventResponse getNextEvent() {
+        return nextEvent;
+    }
+
+    public void setNextEvent(EventResponse nextEvent) {
+        this.nextEvent = nextEvent;
+    }
+}
