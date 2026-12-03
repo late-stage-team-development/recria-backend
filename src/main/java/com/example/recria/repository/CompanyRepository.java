@@ -8,7 +8,6 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.util.List;
 import java.util.Optional;
 
@@ -75,7 +74,7 @@ public class CompanyRepository {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement("INSERT INTO companies " +
                     "(user_id, company_name, company_info, company_memo, created_at, updated_at) " +
-                    "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", Statement.RETURN_GENERATED_KEYS);
+                    "VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", new String[] {"company_id"});
             ps.setLong(1, company.getUserId());
             ps.setString(2, company.getCompanyName());
             ps.setString(3, company.getCompanyInfo());

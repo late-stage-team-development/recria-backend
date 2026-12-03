@@ -8,7 +8,6 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -76,7 +75,7 @@ public class EventRepository {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement("INSERT INTO events " +
                     "(company_id, event_name, start_at, end_at, event_tag, event_memo, notify_at, result, created_at) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)", Statement.RETURN_GENERATED_KEYS);
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)", new String[] {"event_id"});
             ps.setLong(1, event.getCompanyId());
             ps.setString(2, event.getEventName());
             ps.setTimestamp(3, Timestamp.from(event.getStartAt().toInstant()));
