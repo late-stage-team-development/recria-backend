@@ -99,6 +99,14 @@ public class EventRepository {
                 event.getEventId(), event.getCompanyId());
     }
 
+
+    /** 予定の合否結果を更新する。 */
+    public int updateResult(Long eventId, Long companyId, String result) {
+        return jdbcTemplate.update(
+                "UPDATE events SET result = ? WHERE event_id = ? AND company_id = ?",
+                result, eventId, companyId);
+    }
+
     /** 予定を削除する。 */
     public int delete(Long eventId, Long companyId) {
         return jdbcTemplate.update("DELETE FROM events WHERE event_id = ? AND company_id = ?", eventId, companyId);
