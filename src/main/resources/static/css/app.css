@@ -1,88 +1,283 @@
-/* recria 共通スタイル（スマホ幅390px前提） */
+/*
+ * recria 共通スタイル
+ * - スマホ幅390px基準。PCでは中央に最大480pxで表示する。
+ * - モノトーン（文字 #111 / 補助 #555 / 枠 #e5e5e5 / 背景 白）。
+ * - コントラスト：本文 #111 は 18.9:1、補助 #555 は 7.5:1、入力欄の枠 #8c8c8c は 3.4:1（白背景）。
+ */
+:root {
+    --text: #111;
+    --text-sub: #555;
+    --border: #e5e5e5;
+    --border-input: #8c8c8c;
+    --surface: #fff;
+    --surface-soft: #f5f5f5;
+    --pill: #efefef;
+    --danger: #b91c1c;
+    --radius: 14px;
+    --tabbar-height: 64px;
+}
+
 * { box-sizing: border-box; }
+html { background: #f2f2f2; }
 body {
     margin: 0 auto;
-    max-width: 390px;
+    max-width: 480px;
     min-height: 100vh;
-    padding: 0 16px 72px;
-    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    padding: 0 16px calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 15px;
-    color: #222;
-    background: #f6f7f9;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--surface);
+    -webkit-text-size-adjust: 100%;
 }
-a { color: #2563eb; text-decoration: none; }
+a { color: var(--text); }
+h1, h2, h3, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 6px; }
 
-.app-header { padding: 16px 0 8px; }
-.app-header h1 { margin: 4px 0 0; font-size: 20px; }
-.back-link { font-size: 14px; }
+.icon { width: 20px; height: 20px; flex: none; }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
 
+/* ---------- ヘッダー ---------- */
+.app-header { margin: 0 -16px; padding: 0 16px; }
+.app-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 56px;
+    margin: 0 -8px;
+}
+.app-brand {
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 10px 8px;
+    letter-spacing: .02em;
+}
+.app-bar-title { font-size: 17px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    flex: none;
+}
+.icon-btn .icon { width: 24px; height: 24px; }
+.menu-link { margin-left: auto; }
+.page-title { font-size: 28px; font-weight: 700; line-height: 1.3; margin: 8px 0 4px; }
+.page-sub { font-size: 13px; color: var(--text-sub); margin-bottom: 20px; }
+
+/* ---------- セクション ---------- */
+.section { margin-top: 28px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.section-head h2, .section-title { font-size: 17px; font-weight: 700; }
+.section-title { margin: 28px 0 8px; }
+.section-head .meta { font-size: 12px; color: var(--text-sub); }
+.week-label { font-size: 13px; font-weight: 700; color: var(--text-sub); margin: 16px 0 8px; }
+
+/* ---------- カード ---------- */
 .card {
-    background: #fff;
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin: 10px 0;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 0 0 12px;
 }
-.card-link { display: block; color: inherit; }
-.card .title { font-weight: bold; }
-.card .sub { color: #666; font-size: 13px; margin-top: 4px; }
-.section-title { font-size: 16px; margin: 20px 0 6px; }
-.empty { color: #777; text-align: center; padding: 16px 0; }
-.pre { white-space: pre-wrap; word-break: break-all; }
+.card-strong { border: 2px solid var(--text); }
+.card-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+    min-height: 44px;
+}
+a.card-link:hover { background: #fafafa; }
+.card-link > .grow { flex: 1; min-width: 0; }
+.chev { width: 20px; height: 20px; flex: none; }
+.card .title { font-weight: 700; }
+.card .sub, .sub { color: var(--text-sub); font-size: 13px; }
+.empty {
+    color: var(--text-sub);
+    text-align: center;
+    padding: 24px 16px;
+    border: 1px dashed #c8c8c8;
+    border-radius: var(--radius);
+}
+.pre { white-space: pre-wrap; word-break: break-word; }
+
+/* 予定カード（左に日付） */
+.event-card { padding: 14px 12px 14px 16px; }
+.date-box { width: 40px; flex: none; text-align: center; line-height: 1.1; }
+.date-box .day { display: block; font-size: 26px; font-weight: 700; }
+.date-box .dow { display: block; font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.event-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.event-time { font-size: 13px; font-weight: 700; }
+.event-name { display: block; font-size: 17px; font-weight: 700; line-height: 1.4; margin-top: 2px; overflow-wrap: anywhere; }
+.event-company { display: block; font-size: 13px; color: var(--text-sub); overflow-wrap: anywhere; }
+.badges { display: inline-flex; gap: 6px; flex: none; }
+
+/* ---------- タグ・バッジ ---------- */
 .tag {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: #222;
     font-size: 12px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    background: #e0e7ff;
-    color: #3730a3;
+    font-weight: 700;
+    white-space: nowrap;
 }
+.tag-dark { background: var(--text); color: #fff; }
 
-.flash { background: #dcfce7; color: #166534; padding: 10px 12px; border-radius: 8px; margin: 8px 0; }
-.notice { background: #fef9c3; color: #854d0e; padding: 10px 12px; border-radius: 8px; margin: 8px 0; }
-.warning { background: #ffedd5; color: #9a3412; padding: 10px 12px; border-radius: 8px; margin: 8px 0; }
-.error-text { color: #dc2626; font-size: 13px; margin-top: 4px; }
+/* ---------- お知らせ（振り返り・通知） ---------- */
+.callout-head { display: flex; align-items: flex-start; gap: 12px; }
+.icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-soft);
+    flex: none;
+}
+.callout-head h2 { font-size: 16px; font-weight: 700; line-height: 1.4; }
+.callout-head p { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+.callout-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.callout-list li + li { margin-top: 8px; }
+.callout-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 10px 8px 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-soft);
+    color: inherit;
+    text-decoration: none;
+}
+.callout-item:hover { background: #ececec; }
+.callout-item .grow { flex: 1; min-width: 0; }
+.callout-item .title { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.callout-item .sub { font-size: 12px; }
+.callout-action { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; flex: none; }
 
-form .field { margin: 12px 0; }
-form label { display: block; font-size: 13px; color: #444; margin-bottom: 4px; }
+/* ---------- メッセージ ---------- */
+.flash {
+    background: var(--text);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin: 4px 0 16px;
+    font-weight: 700;
+}
+.notice { background: var(--surface-soft); padding: 12px 16px; border-radius: 12px; margin: 8px 0; }
+.warning {
+    border: 2px solid var(--text);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 8px 0 16px;
+}
+.error-text { color: var(--danger); font-size: 13px; font-weight: 700; margin-top: 6px; }
+
+/* ---------- フォーム ---------- */
+form .field { margin: 16px 0; }
+form label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
 input[type=text], input[type=search], input[type=datetime-local], textarea, select {
     width: 100%;
-    padding: 10px;
-    font-size: 15px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    min-height: 48px;
+    padding: 12px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    border: 1px solid var(--border-input);
+    border-radius: 12px;
     background: #fff;
 }
-textarea { min-height: 90px; }
+textarea { min-height: 120px; resize: vertical; }
+
+/* ---------- ボタン ---------- */
 .btn {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     width: 100%;
-    padding: 12px;
+    min-height: 48px;
+    padding: 12px 16px;
     margin: 12px 0;
-    border: none;
-    border-radius: 8px;
+    border: 1px solid var(--text);
+    border-radius: 12px;
+    font: inherit;
     font-size: 15px;
+    font-weight: 700;
     text-align: center;
-    background: #2563eb;
+    text-decoration: none;
+    background: var(--text);
     color: #fff;
     cursor: pointer;
 }
-.btn-sub { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
-.btn-danger { background: #dc2626; }
+.btn-sub { background: #fff; color: var(--text); border-color: #c8c8c8; }
+.btn-sub:hover { background: #fafafa; }
+.btn-danger { background: #fff; color: var(--danger); border-color: var(--danger); }
 .search-form { display: flex; gap: 8px; }
 .search-form input { flex: 1; }
-.search-form .btn { width: auto; margin: 0; padding: 10px 14px; }
+.search-form .btn { width: auto; margin: 0; }
 
+/* ---------- 下タブ ---------- */
 .tabbar {
     position: fixed;
     bottom: 0;
     left: 50%;
     transform: translateX(-50%);
     width: 100%;
-    max-width: 390px;
+    max-width: 480px;
     display: flex;
     background: #fff;
-    border-top: 1px solid #ddd;
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 10;
 }
-.tabbar a { flex: 1; text-align: center; padding: 14px 0; font-size: 13px; color: #666; }
-.tabbar a.active { color: #2563eb; font-weight: bold; }
+.tabbar a {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--tabbar-height);
+    font-size: 11px;
+    color: var(--text-sub);
+    text-decoration: none;
+}
+.tabbar a .icon { width: 24px; height: 24px; }
+.tabbar a.active { color: var(--text); font-weight: 700; }
+.tabbar a.active::after {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text);
+}
+.tabbar a:focus-visible { outline-offset: -4px; }

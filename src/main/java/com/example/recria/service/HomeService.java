@@ -2,6 +2,7 @@ package com.example.recria.service;
 
 import com.example.recria.dto.EventResponse;
 import com.example.recria.dto.HomeResponse;
+import com.example.recria.dto.HomeWeek;
 import com.example.recria.entity.Company;
 import com.example.recria.entity.Event;
 import com.example.recria.repository.CompanyRepository;
@@ -11,9 +12,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -23,6 +28,10 @@ import java.util.stream.Collectors;
 public class HomeService {
     static final String INTERVIEW_TAG = "面接";
     static final int UPCOMING_DAYS = 14;
+    static final int DAYS_PER_WEEK = 7;
+    static final String DEADLINE_TAG = "ES締切";
+    /** 「あと○日」を表示する残り日数の上限。 */
+    static final int DEADLINE_ALERT_DAYS = 3;
 
     private final CompanyRepository companyRepository;
     private final EventRepository eventRepository;
@@ -52,8 +61,14 @@ public class HomeService {
         Map<Long, String> companyNames = companies.stream()
                 .collect(Collectors.toMap(Company::getCompanyId, Company::getCompanyName));
 
+        LocalDate today = now.toLocalDate();
+        List<EventResponse> upcoming = toResponses(upcomingEvents(userId, todayStart), companyNames);
+
         HomeResponse response = new HomeResponse();
-        response.setUpcomingEvents(toResponses(upcomingEvents(userId, todayStart), companyNames));
+        response.setToday(today);
+        response.setUpcomingEvents(upcoming);
+        response.setWeeks(groupByWeek(upcoming, today));
+        response.setDeadlineDaysLeft(deadlineDaysLeft(upcoming, today));
 
         // 通知・未振り返りは期間の上限/下限がないため、企業ごとに予定を取得して抽出する
         List<Event> allEvents = companies.stream()
@@ -90,6 +105,40 @@ public class HomeService {
                 .filter(event -> reflectionRepository.findByEventId(event.getEventId()).isEmpty())
                 .sorted(Comparator.comparing(Event::getStartAt))
                 .toList();
+    }
+
+    /** 今日から7日ごとに「1週目」「2週目」としてまとめる。予定のない週は含めない。 */
+    static List<HomeWeek> groupByWeek(List<EventResponse> events, LocalDate today) {
+        List<HomeWeek> weeks = new ArrayList<>();
+        for (int i = 0; i < UPCOMING_DAYS / DAYS_PER_WEEK; i++) {
+            LocalDate from = today.plusDays((long) i * DAYS_PER_WEEK);
+            LocalDate to = from.plusDays(DAYS_PER_WEEK - 1);
+            List<EventResponse> inWeek = events.stream()
+                    .filter(event -> {
+                        LocalDate date = event.getStartAt().toLocalDate();
+                        return !date.isBefore(from) && !date.isAfter(to);
+                    })
+                    .toList();
+            if (!inWeek.isEmpty()) {
+                weeks.add(new HomeWeek(i + 1, from, to, inWeek));
+            }
+        }
+        return weeks;
+    }
+
+    /** ES締切の予定のうち、締切日まで残り3日以内のものの残り日数（当日は0）。 */
+    static Map<Long, Long> deadlineDaysLeft(List<EventResponse> events, LocalDate today) {
+        Map<Long, Long> result = new LinkedHashMap<>();
+        for (EventResponse event : events) {
+            if (!DEADLINE_TAG.equals(event.getEventTag())) {
+                continue;
+            }
+            long days = ChronoUnit.DAYS.between(today, event.getStartAt().toLocalDate());
+            if (days >= 0 && days <= DEADLINE_ALERT_DAYS) {
+                result.put(event.getEventId(), days);
+            }
+        }
+        return result;
     }
 
     private static List<EventResponse> toResponses(List<Event> events, Map<Long, String> companyNames) {

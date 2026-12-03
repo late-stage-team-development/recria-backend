@@ -2,6 +2,7 @@ package com.example.recria.controller;
 
 import com.example.recria.dto.EventResponse;
 import com.example.recria.dto.HomeResponse;
+import com.example.recria.dto.HomeWeek;
 import com.example.recria.entity.User;
 import com.example.recria.repository.UserRepository;
 import com.example.recria.service.HomeService;
@@ -13,9 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
@@ -53,11 +56,16 @@ class HomeControllerTest {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
     }
 
+    static final LocalDate TODAY = LocalDate.of(2026, 11, 20);
+
     static HomeResponse home(List<EventResponse> upcoming, List<EventResponse> notifications, List<EventResponse> unreflected) {
         HomeResponse home = new HomeResponse();
+        home.setToday(TODAY);
         home.setUpcomingEvents(upcoming);
         home.setNotifications(notifications);
         home.setUnreflectedEvents(unreflected);
+        home.setWeeks(upcoming.isEmpty() ? List.of() : List.of(new HomeWeek(1, TODAY, TODAY.plusDays(6), upcoming)));
+        home.setDeadlineDaysLeft(Map.of());
         return home;
     }
 
@@ -79,13 +87,15 @@ class HomeControllerTest {
         mockMvc.perform(get("/home").with(user(EMAIL)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("home"))
+                .andExpect(content().string(containsString("2026年11月20日")))
+                .andExpect(content().string(containsString("直近2週間の予定 0件")))
                 .andExpect(content().string(containsString("直近2週間の予定はありません")))
-                .andExpect(content().string(not(containsString("の振り返りを書きましょう"))))
-                .andExpect(content().string(not(containsString("が近づいています"))));
+                .andExpect(content().string(not(containsString("振り返りがまだの企業があります"))))
+                .andExpect(content().string(not(containsString("期限が近づいています"))));
     }
 
     @Test
-    void 予定は企業詳細へお知らせは振り返り画面へリンクする() throws Exception {
+    void 予定とお知らせは予定詳細へ振り返りは振り返り画面へリンクする() throws Exception {
         when(homeService.getHome(USER_ID)).thenReturn(home(
                 List.of(event(1L, 10L, "A社", "一次面接")),
                 List.of(event(2L, 20L, "B社", "最終面接")),
@@ -93,14 +103,46 @@ class HomeControllerTest {
 
         mockMvc.perform(get("/home").with(user(EMAIL)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("A社：一次面接")))
-                .andExpect(content().string(containsString("href=\"/company/10\"")))
-                .andExpect(content().string(containsString("11/25")))
-                .andExpect(content().string(containsString("B社：最終面接")))
-                .andExpect(content().string(containsString("が近づいています")))
-                .andExpect(content().string(containsString("C社：二次面接")))
+                .andExpect(content().string(containsString("直近2週間の予定 1件")))
+                .andExpect(content().string(containsString("1週目")))
+                .andExpect(content().string(containsString("一次面接")))
+                .andExpect(content().string(containsString("href=\"/company/10/1\"")))
+                .andExpect(content().string(containsString("10:00")))
+                .andExpect(content().string(containsString("期限が近づいています")))
+                .andExpect(content().string(containsString("最終面接")))
+                .andExpect(content().string(containsString("href=\"/company/20/2\"")))
+                .andExpect(content().string(containsString("振り返りがまだの企業があります")))
+                .andExpect(content().string(containsString("C社")))
                 .andExpect(content().string(containsString("href=\"/company/30/3/reflection\"")))
                 .andExpect(content().string(not(containsString("直近2週間の予定はありません"))));
+    }
+
+    @Test
+    void ES締切の残り日数をあと何日と今日までで表示する() throws Exception {
+        EventResponse today = event(1L, 10L, "A社", "ES提出");
+        today.setEventTag("ES締切");
+        EventResponse twoDays = event(2L, 10L, "A社", "ES提出2");
+        twoDays.setEventTag("ES締切");
+        HomeResponse home = home(List.of(today, twoDays), List.of(), List.of());
+        home.setDeadlineDaysLeft(Map.of(1L, 0L, 2L, 2L));
+        when(homeService.getHome(USER_ID)).thenReturn(home);
+
+        mockMvc.perform(get("/home").with(user(EMAIL)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("今日まで")))
+                .andExpect(content().string(containsString("あと2日")))
+                .andExpect(content().string(containsString("10:00 まで")));
+    }
+
+    @Test
+    void 共通レイアウトはメニューと現在のタブを読み上げられる() throws Exception {
+        when(homeService.getHome(USER_ID)).thenReturn(home(List.of(), List.of(), List.of()));
+
+        mockMvc.perform(get("/home").with(user(EMAIL)))
+                .andExpect(content().string(containsString("aria-label=\"メニュー\"")))
+                .andExpect(content().string(containsString("href=\"/account\"")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(containsString("recria")));
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.example.recria.service;
 
 import com.example.recria.dto.EventResponse;
 import com.example.recria.dto.HomeResponse;
+import com.example.recria.dto.HomeWeek;
 import com.example.recria.entity.Company;
 import com.example.recria.entity.Event;
 import com.example.recria.entity.Reflection;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -117,11 +119,68 @@ class HomeServiceTest {
     }
 
     @Test
+    void today_UTCの時計でも日本時間の日付を返す() {
+        // 2026/11/20 08:00 JST = 2026/11/19 23:00 UTC
+        Clock clock = Clock.fixed(OffsetDateTime.of(2026, 11, 20, 8, 0, 0, 0, JST).toInstant(), ZoneId.of("UTC"));
+        homeService = new HomeService(companyRepository, eventRepository, reflectionRepository, clock);
+
+        assertThat(homeService.getHome(USER_ID).getToday()).isEqualTo(LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void weeks_今日から7日ごとに1週目と2週目に分け予定のない週は含めない() {
+        Event firstDay = event(1L, TODAY.plusHours(10), null, null);
+        Event firstWeekLast = event(2L, TODAY.plusDays(6).plusHours(23), null, null);
+        Event secondWeekFirst = event(3L, TODAY.plusDays(7).plusHours(9), null, null);
+        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+                .thenReturn(List.of(firstDay, firstWeekLast, secondWeekFirst));
+
+        List<HomeWeek> weeks = homeService.getHome(USER_ID).getWeeks();
+
+        assertThat(weeks).hasSize(2);
+        assertThat(weeks.get(0).getNumber()).isEqualTo(1);
+        assertThat(weeks.get(0).getFrom()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(weeks.get(0).getTo()).isEqualTo(LocalDate.of(2026, 11, 26));
+        assertThat(weeks.get(0).getEvents()).extracting(EventResponse::getEventId).containsExactly(1L, 2L);
+        assertThat(weeks.get(1).getNumber()).isEqualTo(2);
+        assertThat(weeks.get(1).getFrom()).isEqualTo(LocalDate.of(2026, 11, 27));
+        assertThat(weeks.get(1).getEvents()).extracting(EventResponse::getEventId).containsExactly(3L);
+    }
+
+    @Test
+    void weeks_2週目だけに予定があれば2週目だけを返す() {
+        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+                .thenReturn(List.of(event(1L, TODAY.plusDays(10), null, null)));
+
+        List<HomeWeek> weeks = homeService.getHome(USER_ID).getWeeks();
+
+        assertThat(weeks).extracting(HomeWeek::getNumber).containsExactly(2);
+    }
+
+    @Test
+    void deadlineDaysLeft_ES締切で残り3日以内のものだけ残り日数を返す() {
+        Event today = event(1L, TODAY.plusHours(23).plusMinutes(59), "ES締切", null);
+        Event threeDays = event(2L, TODAY.plusDays(3).plusHours(23), "ES締切", null);
+        Event fourDays = event(3L, TODAY.plusDays(4), "ES締切", null);
+        Event interview = event(4L, TODAY.plusDays(1), "面接", null);
+        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+                .thenReturn(List.of(today, threeDays, fourDays, interview));
+
+        HomeResponse home = homeService.getHome(USER_ID);
+
+        assertThat(home.getDeadlineDaysLeft()).containsExactly(
+                org.assertj.core.api.Assertions.entry(1L, 0L),
+                org.assertj.core.api.Assertions.entry(2L, 3L));
+    }
+
+    @Test
     void 予定が無ければすべて空リスト() {
         HomeResponse home = homeService.getHome(USER_ID);
 
         assertThat(home.getUpcomingEvents()).isEmpty();
         assertThat(home.getNotifications()).isEmpty();
         assertThat(home.getUnreflectedEvents()).isEmpty();
+        assertThat(home.getWeeks()).isEmpty();
+        assertThat(home.getDeadlineDaysLeft()).isEmpty();
     }
 }

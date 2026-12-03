@@ -3,42 +3,97 @@
 <head th:replace="~{fragments/layout :: head('ホーム')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('ホーム', null)}"></header>
+<p class="page-sub"
+   th:text="${#temporals.format(home.today, 'yyyy年M月d日（E）')} + '・直近2週間の予定 ' + ${#lists.size(home.upcomingEvents)} + '件'">2026年12月3日（木）・直近2週間の予定 5件</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<!-- 期限3日前通知 -->
-<section th:if="${!home.notifications.isEmpty()}">
-    <h2 class="section-title">通知</h2>
-    <a th:each="n : ${home.notifications}" th:href="@{/company/{id}(id=${n.companyId})}" class="notice card-link">
-        <span th:text="${#temporals.format(n.startAt, 'MM/dd(E) HH:mm')}">12/01(火) 10:00</span>
-        <span th:text="${n.companyName} + '：' + ${n.eventName}">A社：一次面接</span>
-        が近づいています
-    </a>
-</section>
-
+<main>
 <!-- 面接の振り返りが未入力のお知らせ -->
-<section th:if="${!home.unreflectedEvents.isEmpty()}">
-    <h2 class="section-title">お知らせ</h2>
-    <a th:each="u : ${home.unreflectedEvents}"
-       th:href="@{/company/{cid}/{eid}/reflection(cid=${u.companyId},eid=${u.eventId})}" class="notice card-link">
-        <span th:text="${u.companyName} + '：' + ${u.eventName}">A社：一次面接</span>
-        の振り返りを書きましょう
-    </a>
+<section th:if="${!home.unreflectedEvents.isEmpty()}" class="card card-strong section" aria-labelledby="unreflected-title">
+    <div class="callout-head">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('pencil')}"></svg></span>
+        <div>
+            <h2 id="unreflected-title">振り返りがまだの企業があります</h2>
+            <p>選考後のメモを残すと、次の選考に活かせます。</p>
+        </div>
+    </div>
+    <ul class="callout-list">
+        <li th:each="u : ${home.unreflectedEvents}">
+            <a th:href="@{/company/{cid}/{eid}/reflection(cid=${u.companyId},eid=${u.eventId})}" class="callout-item">
+                <span class="grow">
+                    <span class="title" th:text="${u.companyName}">A社</span><br>
+                    <span class="sub" th:text="${u.eventName} + '・' + ${#temporals.format(u.startAt, 'M/d（E）')}">一次面接・11/28（土）</span>
+                </span>
+                <span class="callout-action">振り返る<svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg></span>
+            </a>
+        </li>
+    </ul>
 </section>
 
-<h2 class="section-title">直近2週間の予定</h2>
-<div th:if="${home.upcomingEvents.isEmpty()}" class="empty" th:text="#{home.upcoming.empty}">直近2週間の予定はありません</div>
-<a th:each="e : ${home.upcomingEvents}" th:href="@{/company/{id}(id=${e.companyId})}" class="card card-link">
-    <div class="sub">
-        <span th:text="${#temporals.format(e.startAt, 'MM/dd(E) HH:mm')}">12/01(火) 10:00</span>
-        <span th:if="${e.endAt != null}" th:text="'〜 ' + ${#temporals.format(e.endAt, 'HH:mm')}">〜 11:00</span>
+<!-- 通知日時を過ぎた予定（期限3日前通知など） -->
+<section th:if="${!home.notifications.isEmpty()}" class="card section" aria-labelledby="notification-title">
+    <div class="callout-head">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('bell')}"></svg></span>
+        <div>
+            <h2 id="notification-title">期限が近づいています</h2>
+            <p>通知を設定した予定です。</p>
+        </div>
     </div>
-    <div class="title">
-        <span th:text="${e.companyName} + '：' + ${e.eventName}">A社：一次面接</span>
-        <span class="tag" th:if="${!#strings.isEmpty(e.eventTag)}" th:text="${e.eventTag}">面接</span>
-    </div>
-</a>
+    <ul class="callout-list">
+        <li th:each="n : ${home.notifications}">
+            <a th:href="@{/company/{cid}/{eid}(cid=${n.companyId},eid=${n.eventId})}" class="callout-item">
+                <span class="grow">
+                    <span class="title" th:text="${n.eventName}">ES締切</span><br>
+                    <span class="sub" th:text="${n.companyName} + '・' + ${#temporals.format(n.startAt, 'M/d（E）HH:mm')}">A社・12/5（土）23:59</span>
+                </span>
+                <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+            </a>
+        </li>
+    </ul>
+</section>
 
-<a th:href="@{/register}" class="btn btn-sub">＋ 企業と予定を登録</a>
+<section class="section" aria-labelledby="upcoming-title">
+    <div class="section-head">
+        <h2 id="upcoming-title">直近2週間の予定</h2>
+        <span class="meta" th:text="${#temporals.format(home.today, 'M/d')} + ' – ' + ${#temporals.format(home.today.plusDays(13), 'M/d')}">12/3 – 12/16</span>
+    </div>
+    <p th:if="${home.upcomingEvents.isEmpty()}" class="empty" th:text="#{home.upcoming.empty}">直近2週間の予定はありません</p>
+
+    <th:block th:each="w : ${home.weeks}">
+        <h3 class="week-label"
+            th:text="${w.number} + '週目　' + ${#temporals.format(w.from, 'M/d（E）')} + ' – ' + ${#temporals.format(w.to, 'M/d（E）')}">1週目　12/3（木） – 12/9（水）</h3>
+        <a th:each="e : ${w.events}" th:with="daysLeft=${home.deadlineDaysLeft?.get(e.eventId)}"
+           th:href="@{/company/{cid}/{eid}(cid=${e.companyId},eid=${e.eventId})}"
+           class="card card-link event-card" th:classappend="${daysLeft != null} ? 'card-strong'">
+            <span class="date-box">
+                <span class="sr-only" th:text="${#temporals.format(e.startAt, 'M月')}">12月</span>
+                <span class="day" th:text="${#temporals.format(e.startAt, 'd')}">5</span>
+                <span class="dow" th:text="${#temporals.format(e.startAt, 'E')}">土</span>
+            </span>
+            <span class="grow">
+                <span class="event-top">
+                    <span class="event-time"
+                          th:text="${e.eventTag == 'ES締切'} ? ${#temporals.format(e.startAt, 'HH:mm')} + ' まで'
+                                 : (${e.endAt != null} ? ${#temporals.format(e.startAt, 'HH:mm')} + ' – ' + ${#temporals.format(e.endAt, 'HH:mm')}
+                                 : ${#temporals.format(e.startAt, 'HH:mm')})">10:00 – 11:00</span>
+                    <span class="badges">
+                        <span th:if="${daysLeft != null}" class="tag tag-dark"
+                              th:text="${daysLeft == 0} ? '今日まで' : 'あと' + ${daysLeft} + '日'">あと2日</span>
+                        <span th:if="${!#strings.isEmpty(e.eventTag)}" class="tag" th:text="${e.eventTag}">面接</span>
+                    </span>
+                </span>
+                <span class="event-name" th:text="${e.eventName}">一次面接</span>
+                <span class="event-company" th:text="${e.companyName}">A社</span>
+            </span>
+            <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+        </a>
+    </th:block>
+</section>
+
+<a th:href="@{/register}" class="btn btn-sub">
+    <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>企業と予定を登録
+</a>
+</main>
 
 <nav th:replace="~{fragments/layout :: tabbar('home')}"></nav>
 </body>
