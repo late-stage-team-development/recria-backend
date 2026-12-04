@@ -108,6 +108,42 @@ class CompanyControllerTest {
     }
 
     @Test
+    void list_選考状況の絞り込みピルと企業カードの選考状況と応募元を表示する() throws Exception {
+        CompanyResponse company = company(5L, "テスト株式会社");
+        company.setCompanyStatus("内定");
+        company.setApplySource("リクナビ");
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company));
+
+        mockMvc.perform(get("/company").param("status", "内定"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("選考状況で絞り込み")))
+                .andExpect(content().string(containsString("data-autosubmit")))
+                .andExpect(content().string(containsString("value=\"内定\" id=\"status2\" name=\"status\" checked=\"checked\"")))
+                .andExpect(content().string(containsString("class=\"tag tag-dark\">内定</span>")))
+                .andExpect(content().string(containsString("応募元：リクナビ")))
+                .andExpect(content().string(containsString("検索結果・1社")));
+        verify(companyService).search(eq(USER_ID), argThat(r -> "内定".equals(r.getStatus())));
+    }
+
+    @Test
+    void list_選考状況が選択肢以外ならエラーを表示し検索しない() throws Exception {
+        mockMvc.perform(get("/company").param("status", "合格"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("search", "status"))
+                .andExpect(content().string(containsString("選考状況は一覧から選んで下さい")));
+        verify(companyService, never()).search(any(), any());
+    }
+
+    @Test
+    void list_選考状況と応募元が未設定ならピルと行を出さない() throws Exception {
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
+
+        mockMvc.perform(get("/company"))
+                .andExpect(content().string(not(containsString("class=\"tag tag-dark\""))))
+                .andExpect(content().string(not(containsString("応募元："))));
+    }
+
+    @Test
     void list_次の予定を1行で表示する() throws Exception {
         CompanyResponse company = company(5L, "テスト株式会社");
         EventResponse next = new EventResponse();
@@ -188,6 +224,34 @@ class CompanyControllerTest {
     }
 
     @Test
+    void detail_応募状況と選考段階と経過と応募元を表示する() throws Exception {
+        CompanyResponse company = company(5L, "テスト株式会社");
+        company.setCompanyStatus("選考中");
+        company.setApplySource("マイナビ");
+        company.setSelectionStage("一次面接");
+        company.setSelectionHistory(List.of("会社説明会", "一次面接"));
+        when(companyService.getDetail(USER_ID, 5L)).thenReturn(company);
+
+        mockMvc.perform(get("/company/5"))
+                .andExpect(content().string(containsString("応募状況・選考段階")))
+                .andExpect(content().string(containsString("<span>選考中</span>")))
+                .andExpect(content().string(containsString("<span>一次面接</span>")))
+                .andExpect(content().string(containsString("会社説明会 → 一次面接")))
+                .andExpect(content().string(containsString("応募元：マイナビ")));
+    }
+
+    @Test
+    void detail_選考状況も開始済みの予定もなければ応募状況のブロックを出さない() throws Exception {
+        CompanyResponse company = company(5L, "テスト株式会社");
+        company.setSelectionHistory(List.of());
+        when(companyService.getDetail(USER_ID, 5L)).thenReturn(company);
+
+        mockMvc.perform(get("/company/5"))
+                .andExpect(content().string(not(containsString("応募状況・選考段階"))))
+                .andExpect(content().string(not(containsString("応募元："))));
+    }
+
+    @Test
     void detail_他人の企業や存在しない企業は404で企業情報が見つかりませんを表示する() throws Exception {
         when(companyService.getDetail(USER_ID, 99L))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "企業情報が見つかりません"));
@@ -228,6 +292,18 @@ class CompanyControllerTest {
                 .andExpect(redirectedUrl("/company/5"))
                 .andExpect(flash().attribute("message", "企業情報を更新しました"));
         verify(companyService).update(eq(USER_ID), eq(5L), argThat(f -> "新社名".equals(f.getCompanyName())));
+    }
+
+    @Test
+    void edit_選考状況と応募元をピルで選べ選択肢以外はエラーにする() throws Exception {
+        mockMvc.perform(post("/company/5/edit").with(csrf())
+                        .param("companyName", "社名").param("companyStatus", "合格").param("applySource", "リクナビ"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("company/edit"))
+                .andExpect(content().string(containsString("選考状況は一覧から選んで下さい")))
+                .andExpect(content().string(containsString("name=\"companyStatus\"")))
+                .andExpect(content().string(containsString("value=\"リクナビ\" id=\"applySource1\" name=\"applySource\" checked=\"checked\"")));
+        verify(companyService, never()).update(any(), any(), any());
     }
 
     @Test

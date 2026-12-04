@@ -264,6 +264,13 @@
         });
     });
 
+    /* ---------- 絞り込み：選んだ時点で検索する（data-autosubmit を付けた form） ---------- */
+    document.addEventListener('change', function (e) {
+        var form = e.target.form;
+        if (!form || !form.hasAttribute('data-autosubmit') || e.target.type !== 'radio') return;
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+    });
+
     window.recria = window.recria || {};
     window.recria.openSheet = function (id) { return openSheet(id, document.activeElement); };
     window.recria.closeSheet = function (id) { closeSheet(id); };

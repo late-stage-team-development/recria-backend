@@ -20,6 +20,8 @@
     <div th:replace="~{company/form-parts :: text('companyName', '会社名', true, 100, '例：株式会社〇〇')}"></div>
     <div th:replace="~{company/form-parts :: textarea('companyInfo', '企業情報', 1000)}"></div>
     <div th:replace="~{company/form-parts :: textarea('companyMemo', '自分のメモ', 1000)}"></div>
+    <fieldset th:replace="~{company/form-parts :: pills('companyStatus', '選考状況', ${ {'選考中', '内定', 'お見送り', '辞退'} }, '未設定')}"></fieldset>
+    <fieldset th:replace="~{company/form-parts :: pills('applySource', '応募元', ${ {'リクナビ', 'マイナビ', 'OfferBox', 'その他'} }, '未設定')}"></fieldset>
 
     <button type="submit" class="btn" th:text="${duplicateWarning} ? '会社名を見直して保存' : '保存する'">保存する</button>
 </form>

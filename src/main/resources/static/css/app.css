@@ -503,3 +503,17 @@ body.sheet-open { overflow: hidden; }
 .confirm-note { font-size: 13px; color: var(--danger); font-weight: 700; margin: 12px 0 4px; }
 .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .confirm-actions .btn { margin: 0; }
+
+/* ---------- 選考状況・応募元 ---------- */
+.search-area { margin: 0; }
+.filter-pills { margin: 12px 0 0; }
+.filter-pills .pills { gap: 6px; }
+.filter-pills .pill-option span { min-height: 44px; padding: 0 12px; font-size: 13px; }
+.company-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.company-head .company-name { min-width: 0; }
+.detail-hero { display: flex; align-items: center; gap: 12px; }
+.hero-meta { font-size: 13px; color: var(--text-sub); font-weight: 700; }
+.status-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-lg { height: 32px; padding: 0 14px; font-size: 14px; }
+.tag .icon { width: 16px; height: 16px; }
+.status-history { margin-top: 10px; }

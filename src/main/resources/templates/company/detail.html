@@ -8,6 +8,8 @@
 <main>
 <div class="detail-hero">
     <span class="icon-square"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+    <span th:if="${!#strings.isEmpty(company.applySource)}" class="hero-meta"
+          th:text="'応募元：' + ${company.applySource}">応募元：リクナビ</span>
 </div>
 <div class="title-row">
     <h1 class="page-title" th:text="${company.companyName}">株式会社〇〇</h1>
@@ -25,6 +27,23 @@
    data-sheet-select="#company-form" data-sheet-title="企業情報を編集">
     <svg th:replace="~{fragments/layout :: icon('pencil')}"></svg>企業情報を編集
 </a>
+
+<!--/* 応募状況・選考段階のブロック（選考状況も開始済みの予定もなければ出さない） */-->
+<section th:if="${!#strings.isEmpty(company.companyStatus) or company.selectionStage != null}"
+         class="card info-block" aria-labelledby="status-title">
+    <h2 id="status-title" class="block-label">応募状況・選考段階</h2>
+    <div class="status-pills">
+        <span th:if="${!#strings.isEmpty(company.companyStatus)}" class="tag tag-dark tag-lg">
+            <svg th:replace="~{fragments/layout :: icon('check')}"></svg><span class="sr-only">選考状況：</span><span th:text="${company.companyStatus}">選考中</span>
+        </span>
+        <span th:if="${company.selectionStage != null}" class="tag tag-lg">
+            <span class="sr-only">選考段階：</span><span th:text="${company.selectionStage}">一次面接</span>
+        </span>
+    </div>
+    <p th:if="${company.selectionHistory != null and #lists.size(company.selectionHistory) > 1}" class="sub status-history">
+        <span class="sr-only">これまでの経過：</span><span th:text="${#strings.listJoin(company.selectionHistory, ' → ')}">会社説明会 → 一次面接</span>
+    </p>
+</section>
 
 <section class="card info-block" aria-labelledby="info-title">
     <h2 id="info-title" class="block-label">企業情報</h2>
