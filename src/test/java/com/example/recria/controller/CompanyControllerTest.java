@@ -4,13 +4,14 @@ import com.example.recria.dto.CompanyRegisterRequest;
 import com.example.recria.dto.CompanyRequest;
 import com.example.recria.dto.CompanyResponse;
 import com.example.recria.dto.EventResponse;
-import com.example.recria.entity.User;
-import com.example.recria.repository.UserRepository;
+import com.example.recria.config.DevelopmentSecurityConfig;
+import com.example.recria.dev.DevelopmentUserContext;
 import com.example.recria.service.CompanyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpStatus;
@@ -20,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -32,7 +32,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -43,9 +42,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(CompanyController.class)
+// 実際のアプリと同じく、開発用のセキュリティ設定（認証なし・CSRF無効）で動かす
+@Import(DevelopmentSecurityConfig.class)
 class CompanyControllerTest {
     static final Long USER_ID = 1L;
-    static final String EMAIL = "user@example.com";
 
     @Autowired
     MockMvc mockMvc;
@@ -54,7 +54,7 @@ class CompanyControllerTest {
     CompanyService companyService;
 
     @MockitoBean
-    UserRepository userRepository;
+    DevelopmentUserContext userContext;
 
     // RecriaApplication の接続確認用 CommandLineRunner が要求するため
     @MockitoBean
@@ -62,10 +62,7 @@ class CompanyControllerTest {
 
     @BeforeEach
     void setUp() {
-        User user = new User();
-        user.setUserId(USER_ID);
-        user.setEmail(EMAIL);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userContext.getUserId()).thenReturn(USER_ID);
     }
 
     static CompanyResponse company(Long id, String name) {
@@ -79,7 +76,7 @@ class CompanyControllerTest {
     void list_企業一覧を表示する() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
 
-        mockMvc.perform(get("/company").with(user(EMAIL)))
+        mockMvc.perform(get("/company"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/list"))
                 .andExpect(content().string(containsString("テスト株式会社")))
@@ -93,7 +90,7 @@ class CompanyControllerTest {
     void list_企業を登録はJSが有効ならカードで開く() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
 
-        mockMvc.perform(get("/company").with(user(EMAIL)))
+        mockMvc.perform(get("/company"))
                 .andExpect(content().string(containsString("<a href=\"/register\" class=\"btn\"")))
                 .andExpect(content().string(containsString("data-sheet-select=\"#company-form\"")))
                 .andExpect(content().string(containsString("id=\"company-cards\"")));
@@ -103,7 +100,7 @@ class CompanyControllerTest {
     void list_pickがeventなら企業を選ぶと予定追加へ進む() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
 
-        mockMvc.perform(get("/company").param("pick", "event").with(user(EMAIL)))
+        mockMvc.perform(get("/company").param("pick", "event"))
                 .andExpect(content().string(containsString("予定を追加する企業")))
                 .andExpect(content().string(containsString("href=\"/company/5/event\"")))
                 .andExpect(content().string(containsString("name=\"pick\" value=\"event\"")))
@@ -119,7 +116,7 @@ class CompanyControllerTest {
         company.setNextEvent(next);
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company));
 
-        mockMvc.perform(get("/company").with(user(EMAIL)))
+        mockMvc.perform(get("/company"))
                 .andExpect(content().string(containsString("次の予定：12/8")))
                 .andExpect(content().string(containsString("一次面接")));
     }
@@ -128,7 +125,7 @@ class CompanyControllerTest {
     void list_検索中はクリアボタンと検索結果の件数を表示する() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
 
-        mockMvc.perform(get("/company").param("keyword", "テスト").with(user(EMAIL)))
+        mockMvc.perform(get("/company").param("keyword", "テスト"))
                 .andExpect(content().string(containsString("aria-label=\"検索語をクリア\"")))
                 .andExpect(content().string(containsString("検索結果・1社")))
                 .andExpect(content().string(containsString("role=\"search\"")));
@@ -138,14 +135,14 @@ class CompanyControllerTest {
     void list_検索結果0件なら該当なしメッセージを表示する() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenReturn(List.of());
 
-        mockMvc.perform(get("/company").param("keyword", "存在しない").with(user(EMAIL)))
+        mockMvc.perform(get("/company").param("keyword", "存在しない"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("該当する企業がありません")));
     }
 
     @Test
     void list_キーワード100文字超はエラーを表示し検索しない() throws Exception {
-        mockMvc.perform(get("/company").param("keyword", "あ".repeat(101)).with(user(EMAIL)))
+        mockMvc.perform(get("/company").param("keyword", "あ".repeat(101)))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("search", "keyword"))
                 .andExpect(content().string(containsString("検索キーワードは100文字以内で入力して下さい")))
@@ -158,7 +155,7 @@ class CompanyControllerTest {
     void list_想定外エラーは共通エラー画面を表示する() throws Exception {
         when(companyService.search(eq(USER_ID), any())).thenThrow(new IllegalStateException("db down"));
 
-        mockMvc.perform(get("/company").with(user(EMAIL)))
+        mockMvc.perform(get("/company"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().string(containsString("エラーが発生しました。時間をおいて再度お試しください")));
     }
@@ -176,7 +173,7 @@ class CompanyControllerTest {
         company.setEvents(List.of(event));
         when(companyService.getDetail(USER_ID, 5L)).thenReturn(company);
 
-        mockMvc.perform(get("/company/5").with(user(EMAIL)))
+        mockMvc.perform(get("/company/5"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/detail"))
                 .andExpect(content().string(containsString("IT企業")))
@@ -195,7 +192,7 @@ class CompanyControllerTest {
         when(companyService.getDetail(USER_ID, 99L))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "企業情報が見つかりません"));
 
-        mockMvc.perform(get("/company/99").with(user(EMAIL)))
+        mockMvc.perform(get("/company/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(view().name("error/404"))
                 .andExpect(content().string(containsString("企業情報が見つかりません")));
@@ -203,7 +200,7 @@ class CompanyControllerTest {
 
     @Test
     void detail_数値でないIDも404() throws Exception {
-        mockMvc.perform(get("/company/abc").with(user(EMAIL)))
+        mockMvc.perform(get("/company/abc"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("企業情報が見つかりません")));
     }
@@ -214,7 +211,7 @@ class CompanyControllerTest {
         form.setCompanyName("テスト株式会社");
         when(companyService.getForEdit(USER_ID, 5L)).thenReturn(form);
 
-        mockMvc.perform(get("/company/5/edit").with(user(EMAIL)))
+        mockMvc.perform(get("/company/5/edit"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/edit"))
                 .andExpect(content().string(containsString("value=\"テスト株式会社\"")))
@@ -225,7 +222,7 @@ class CompanyControllerTest {
     void edit_成功したら詳細へリダイレクトし完了メッセージを渡す() throws Exception {
         when(companyService.hasDuplicateName(USER_ID, "新社名", 5L)).thenReturn(false);
 
-        mockMvc.perform(post("/company/5/edit").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/company/5/edit").with(csrf())
                         .param("companyName", "新社名").param("companyInfo", "情報"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/company/5"))
@@ -235,7 +232,7 @@ class CompanyControllerTest {
 
     @Test
     void edit_入力エラーは項目ごとのメッセージを表示する() throws Exception {
-        mockMvc.perform(post("/company/5/edit").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/company/5/edit").with(csrf())
                         .param("companyName", "").param("companyInfo", "あ".repeat(1001)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/edit"))
@@ -248,7 +245,7 @@ class CompanyControllerTest {
     void edit_同名企業があれば警告し保存しない() throws Exception {
         when(companyService.hasDuplicateName(USER_ID, "既存社名", 5L)).thenReturn(true);
 
-        mockMvc.perform(post("/company/5/edit").with(user(EMAIL)).with(csrf()).param("companyName", "既存社名"))
+        mockMvc.perform(post("/company/5/edit").with(csrf()).param("companyName", "既存社名"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("duplicateWarning", true))
                 .andExpect(content().string(containsString("同じ名前の企業がすでに登録されています")))
@@ -258,7 +255,7 @@ class CompanyControllerTest {
 
     @Test
     void edit_警告後にそれでも保存するを選ぶと保存する() throws Exception {
-        mockMvc.perform(post("/company/5/edit").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/company/5/edit").with(csrf())
                         .param("companyName", "既存社名").param("confirmDuplicate", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/company/5"));
@@ -271,7 +268,7 @@ class CompanyControllerTest {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "企業情報が見つかりません"))
                 .when(companyService).checkOwner(USER_ID, 99L);
 
-        mockMvc.perform(post("/company/99/edit").with(user(EMAIL)).with(csrf()).param("companyName", "社名"))
+        mockMvc.perform(post("/company/99/edit").with(csrf()).param("companyName", "社名"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("企業情報が見つかりません")));
         verify(companyService, never()).update(any(), any(), any());
@@ -279,7 +276,7 @@ class CompanyControllerTest {
 
     @Test
     void delete_削除して一覧へリダイレクトしflashを表示する() throws Exception {
-        mockMvc.perform(post("/company/5/delete").with(user(EMAIL)).with(csrf()))
+        mockMvc.perform(post("/company/5/delete").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/company"))
                 .andExpect(flash().attribute("message", "企業情報を削除しました"));
@@ -291,16 +288,20 @@ class CompanyControllerTest {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "企業情報が見つかりません"))
                 .when(companyService).delete(USER_ID, 99L);
 
-        mockMvc.perform(post("/company/99/delete").with(user(EMAIL)).with(csrf()))
+        mockMvc.perform(post("/company/99/delete").with(csrf()))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("企業情報が見つかりません")));
     }
 
     @Test
-    void delete_CSRFトークンが無ければ削除しない() throws Exception {
-        mockMvc.perform(post("/company/5/delete").with(user(EMAIL)))
-                .andExpect(status().isForbidden());
-        verify(companyService, never()).delete(any(), any());
+    void delete_ログインなしでも開発用ユーザーIDで削除する() throws Exception {
+        // 認証が入るまでは DevelopmentUserContext のユーザーIDを使う（CSRFも無効）
+        when(userContext.getUserId()).thenReturn(7L);
+
+        mockMvc.perform(post("/company/5/delete"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/company"));
+        verify(companyService).delete(7L, 5L);
     }
 
     @Test
@@ -313,7 +314,7 @@ class CompanyControllerTest {
         company.setEvents(List.of(event));
         when(companyService.getDetail(USER_ID, 5L)).thenReturn(company);
 
-        mockMvc.perform(get("/company/5").with(user(EMAIL)))
+        mockMvc.perform(get("/company/5"))
                 .andExpect(status().isOk())
                 // 「…」ボタンとカード
                 .andExpect(content().string(containsString("aria-label=\"その他の操作\"")))
@@ -326,7 +327,6 @@ class CompanyControllerTest {
                 .andExpect(content().string(containsString("この企業の予定と振り返りもすべて削除されます。元に戻せません。")))
                 .andExpect(content().string(containsString("data-autofocus>キャンセル")))
                 .andExpect(content().string(containsString("action=\"/company/5/delete\" method=\"post\"")))
-                .andExpect(content().string(containsString("name=\"_csrf\"")))
                 // JSが無効な場合の削除フォーム
                 .andExpect(content().string(containsString("<noscript>")))
                 // ブラウザの confirm() は使わない
@@ -338,7 +338,7 @@ class CompanyControllerTest {
     static final String FUTURE_END = FUTURE.substring(0, 11) + "11:00";
 
     org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder registerPost() {
-        return post("/register").with(user(EMAIL)).with(csrf())
+        return post("/register").with(csrf())
                 .param("companyName", "新規株式会社")
                 .param("eventName", "一次面接")
                 .param("eventTag", "面接")
@@ -348,7 +348,7 @@ class CompanyControllerTest {
 
     @Test
     void registerForm_登録画面を表示する() throws Exception {
-        mockMvc.perform(get("/register").with(user(EMAIL)))
+        mockMvc.perform(get("/register"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/register"))
                 .andExpect(content().string(containsString("最初の予定")));
@@ -410,7 +410,7 @@ class CompanyControllerTest {
 
     @Test
     void register_必須未入力は項目ごとのメッセージを表示する() throws Exception {
-        mockMvc.perform(post("/register").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/register").with(csrf())
                         .param("companyName", "").param("eventName", "").param("startAt", ""))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("会社名を入力して下さい")))
@@ -425,7 +425,7 @@ class CompanyControllerTest {
 
     @Test
     void register_過去日時と日時の前後関係のエラーを表示する() throws Exception {
-        mockMvc.perform(post("/register").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/register").with(csrf())
                         .param("companyName", "A社").param("eventName", "面接")
                         .param("startAt", FUTURE)
                         .param("endAt", FUTURE.substring(0, 11) + "09:00")
@@ -434,7 +434,7 @@ class CompanyControllerTest {
                 .andExpect(content().string(containsString("過去の日付は登録できません")))
                 .andExpect(content().string(containsString("終了日時は開始日時以降に設定してください")));
 
-        mockMvc.perform(post("/register").with(user(EMAIL)).with(csrf())
+        mockMvc.perform(post("/register").with(csrf())
                         .param("companyName", "A社").param("eventName", "面接")
                         .param("startAt", FUTURE)
                         .param("notifyAt", FUTURE_END))

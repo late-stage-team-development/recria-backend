@@ -5,13 +5,12 @@ import com.example.recria.dto.CompanyRequest;
 import com.example.recria.dto.CompanyResponse;
 import com.example.recria.dto.CompanySearchRequest;
 import com.example.recria.dto.EventResponse;
-import com.example.recria.repository.UserRepository;
+import com.example.recria.dev.DevelopmentUserContext;
 import com.example.recria.service.CompanyService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -42,11 +41,11 @@ public class CompanyController {
     private static final Logger log = LoggerFactory.getLogger(CompanyController.class);
 
     private final CompanyService companyService;
-    private final UserRepository userRepository;
+    private final DevelopmentUserContext userContext;
 
-    public CompanyController(CompanyService companyService, UserRepository userRepository) {
+    public CompanyController(CompanyService companyService, DevelopmentUserContext userContext) {
         this.companyService = companyService;
-        this.userRepository = userRepository;
+        this.userContext = userContext;
     }
 
     /** 画面の datetime-local（例: 2026-12-01T10:00）を日本時間の OffsetDateTime として扱う。 */
@@ -70,11 +69,11 @@ public class CompanyController {
     @PostMapping("/register")
     public String register(@Valid @ModelAttribute("form") CompanyRegisterRequest form, BindingResult bindingResult,
                            @RequestParam(defaultValue = "false") boolean confirmed,
-                           Authentication auth, Model model, RedirectAttributes redirectAttributes) {
+                           Model model, RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             return "company/register";
         }
-        Long userId = currentUserId(auth);
+        Long userId = currentUserId();
         if (!confirmed) {
             boolean duplicate = companyService.hasDuplicateName(userId, form.getCompanyName(), null);
             List<EventResponse> overlaps = companyService.findOverlaps(userId, form.getStartAt(), form.getEndAt());
@@ -92,10 +91,10 @@ public class CompanyController {
     /** API-05 企業一覧・検索 */
     @GetMapping("/company")
     public String list(@Valid @ModelAttribute("search") CompanySearchRequest search, BindingResult bindingResult,
-                       Authentication auth, Model model) {
+                       Model model) {
         List<CompanyResponse> companies = bindingResult.hasErrors()
                 ? List.of()
-                : companyService.search(currentUserId(auth), search);
+                : companyService.search(currentUserId(), search);
         model.addAttribute("companies", companies);
         model.addAttribute("searched", search.getKeyword() != null && !search.getKeyword().isBlank());
         return "company/list";
@@ -103,15 +102,15 @@ public class CompanyController {
 
     /** API-06 企業詳細（紐づく予定一覧も表示） */
     @GetMapping("/company/{companyId}")
-    public String detail(@PathVariable Long companyId, Authentication auth, Model model) {
-        model.addAttribute("company", companyService.getDetail(currentUserId(auth), companyId));
+    public String detail(@PathVariable Long companyId, Model model) {
+        model.addAttribute("company", companyService.getDetail(currentUserId(), companyId));
         return "company/detail";
     }
 
     /** API-07 企業情報編集（表示） */
     @GetMapping("/company/{companyId}/edit")
-    public String editForm(@PathVariable Long companyId, Authentication auth, Model model) {
-        model.addAttribute("form", companyService.getForEdit(currentUserId(auth), companyId));
+    public String editForm(@PathVariable Long companyId, Model model) {
+        model.addAttribute("form", companyService.getForEdit(currentUserId(), companyId));
         model.addAttribute("companyId", companyId);
         return "company/edit";
     }
@@ -121,8 +120,8 @@ public class CompanyController {
     public String edit(@PathVariable Long companyId,
                        @Valid @ModelAttribute("form") CompanyRequest form, BindingResult bindingResult,
                        @RequestParam(defaultValue = "false") boolean confirmDuplicate,
-                       Authentication auth, Model model, RedirectAttributes redirectAttributes) {
-        Long userId = currentUserId(auth);
+                       Model model, RedirectAttributes redirectAttributes) {
+        Long userId = currentUserId();
         companyService.checkOwner(userId, companyId);
         model.addAttribute("companyId", companyId);
         if (bindingResult.hasErrors()) {
@@ -139,23 +138,18 @@ public class CompanyController {
 
     /** API-12 企業削除。紐づく予定・振り返りも削除し、企業一覧へ戻る。 */
     @PostMapping("/company/{companyId}/delete")
-    public String delete(@PathVariable Long companyId, Authentication auth, RedirectAttributes redirectAttributes) {
-        companyService.delete(currentUserId(auth), companyId);
+    public String delete(@PathVariable Long companyId, RedirectAttributes redirectAttributes) {
+        companyService.delete(currentUserId(), companyId);
         redirectAttributes.addFlashAttribute("message", "企業情報を削除しました");
         return "redirect:/company";
     }
 
     /**
      * ログイン中のユーザーIDを取得する。
-     * 認証（A担当）の実装が決まったら、ここだけ差し替える。
+     * 認証が入るまではチーム共通の DevelopmentUserContext（app.dev.user-id、既定は1）を使う。
      */
-    private Long currentUserId(Authentication auth) {
-        if (auth == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
-        return userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED))
-                .getUserId();
+    private Long currentUserId() {
+        return userContext.getUserId();
     }
 
     @ExceptionHandler(ResponseStatusException.class)

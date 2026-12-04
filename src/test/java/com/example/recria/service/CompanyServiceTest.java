@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -138,7 +139,7 @@ class CompanyServiceTest {
                     assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
                     assertThat(e.getReason()).isEqualTo("企業情報が見つかりません");
                 });
-        verify(eventRepository, never()).findByCompanyId(any());
+        verify(eventRepository, never()).findByCompanyId(anyLong());
     }
 
     @Test

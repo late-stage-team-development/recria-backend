@@ -3,13 +3,14 @@ package com.example.recria.controller;
 import com.example.recria.dto.EventResponse;
 import com.example.recria.dto.HomeResponse;
 import com.example.recria.dto.HomeWeek;
-import com.example.recria.entity.User;
-import com.example.recria.repository.UserRepository;
+import com.example.recria.config.DevelopmentSecurityConfig;
+import com.example.recria.dev.DevelopmentUserContext;
 import com.example.recria.service.HomeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,21 +20,20 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(HomeController.class)
+// 実際のアプリと同じく、開発用のセキュリティ設定（認証なし・CSRF無効）で動かす
+@Import(DevelopmentSecurityConfig.class)
 class HomeControllerTest {
     static final Long USER_ID = 1L;
-    static final String EMAIL = "user@example.com";
 
     @Autowired
     MockMvc mockMvc;
@@ -42,7 +42,7 @@ class HomeControllerTest {
     HomeService homeService;
 
     @MockitoBean
-    UserRepository userRepository;
+    DevelopmentUserContext userContext;
 
     // RecriaApplication の接続確認用 CommandLineRunner が要求するため
     @MockitoBean
@@ -50,10 +50,7 @@ class HomeControllerTest {
 
     @BeforeEach
     void setUp() {
-        User user = new User();
-        user.setUserId(USER_ID);
-        user.setEmail(EMAIL);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userContext.getUserId()).thenReturn(USER_ID);
     }
 
     static final LocalDate TODAY = LocalDate.of(2026, 11, 20);
@@ -84,7 +81,7 @@ class HomeControllerTest {
     void 予定が無ければ直近2週間の予定はありませんを表示しお知らせは出さない() throws Exception {
         when(homeService.getHome(USER_ID)).thenReturn(home(List.of(), List.of(), List.of()));
 
-        mockMvc.perform(get("/home").with(user(EMAIL)))
+        mockMvc.perform(get("/home"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("home"))
                 .andExpect(content().string(containsString("2026年11月20日")))
@@ -101,7 +98,7 @@ class HomeControllerTest {
                 List.of(event(2L, 20L, "B社", "最終面接")),
                 List.of(event(3L, 30L, "C社", "二次面接"))));
 
-        mockMvc.perform(get("/home").with(user(EMAIL)))
+        mockMvc.perform(get("/home"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("直近2週間の予定 1件")))
                 .andExpect(content().string(containsString("1週目")))
@@ -127,7 +124,7 @@ class HomeControllerTest {
         home.setDeadlineDaysLeft(Map.of(1L, 0L, 2L, 2L));
         when(homeService.getHome(USER_ID)).thenReturn(home);
 
-        mockMvc.perform(get("/home").with(user(EMAIL)))
+        mockMvc.perform(get("/home"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("今日まで")))
                 .andExpect(content().string(containsString("あと2日")))
@@ -138,7 +135,7 @@ class HomeControllerTest {
     void 共通レイアウトは追加ボタンとカードと現在のタブを読み上げられる() throws Exception {
         when(homeService.getHome(USER_ID)).thenReturn(home(List.of(), List.of(), List.of()));
 
-        mockMvc.perform(get("/home").with(user(EMAIL)))
+        mockMvc.perform(get("/home"))
                 // ＋ボタン：JSが無効なら企業登録ページへ、有効なら追加のカードを開く
                 .andExpect(content().string(containsString("aria-label=\"追加\"")))
                 .andExpect(content().string(containsString("data-sheet-open=\"add-sheet\"")))
@@ -155,7 +152,7 @@ class HomeControllerTest {
     void 想定外エラーは共通エラー画面を表示する() throws Exception {
         when(homeService.getHome(USER_ID)).thenThrow(new IllegalStateException("db down"));
 
-        mockMvc.perform(get("/home").with(user(EMAIL)))
+        mockMvc.perform(get("/home"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().string(containsString("エラーが発生しました。時間をおいて再度お試しください")));
     }

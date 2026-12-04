@@ -59,7 +59,7 @@ class HomeServiceTest {
         company.setCompanyName("A社");
         when(companyRepository.findAll(USER_ID)).thenReturn(List.of(company));
         when(eventRepository.findByCompanyId(10L)).thenReturn(List.of());
-        when(eventRepository.findByPeriod(any(), any(), any())).thenReturn(List.of());
+        when(eventRepository.findByPeriod(anyLong(), any(), any())).thenReturn(List.of());
         when(reflectionRepository.findByEventId(anyLong())).thenReturn(Optional.empty());
     }
 
@@ -79,12 +79,12 @@ class HomeServiceTest {
         Event yesterdayStart = event(1L, TODAY.minusHours(2), null, null);
         Event later = event(2L, TODAY.plusDays(13).plusHours(23), null, null);
         Event todayMorning = event(3L, TODAY.plusHours(9), null, null);
-        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+        when(eventRepository.findByPeriod(USER_ID, TODAY, TODAY.plusDays(14)))
                 .thenReturn(List.of(yesterdayStart, later, todayMorning));
 
         HomeResponse home = homeService.getHome(USER_ID);
 
-        verify(eventRepository).findByPeriod(TODAY, TODAY.plusDays(14), USER_ID);
+        verify(eventRepository).findByPeriod(USER_ID, TODAY, TODAY.plusDays(14));
         assertThat(home.getUpcomingEvents()).extracting(EventResponse::getEventId).containsExactly(3L, 2L);
         assertThat(home.getUpcomingEvents().get(0).getCompanyName()).isEqualTo("A社");
     }
@@ -132,7 +132,7 @@ class HomeServiceTest {
         Event firstDay = event(1L, TODAY.plusHours(10), null, null);
         Event firstWeekLast = event(2L, TODAY.plusDays(6).plusHours(23), null, null);
         Event secondWeekFirst = event(3L, TODAY.plusDays(7).plusHours(9), null, null);
-        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+        when(eventRepository.findByPeriod(USER_ID, TODAY, TODAY.plusDays(14)))
                 .thenReturn(List.of(firstDay, firstWeekLast, secondWeekFirst));
 
         List<HomeWeek> weeks = homeService.getHome(USER_ID).getWeeks();
@@ -149,7 +149,7 @@ class HomeServiceTest {
 
     @Test
     void weeks_2週目だけに予定があれば2週目だけを返す() {
-        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+        when(eventRepository.findByPeriod(USER_ID, TODAY, TODAY.plusDays(14)))
                 .thenReturn(List.of(event(1L, TODAY.plusDays(10), null, null)));
 
         List<HomeWeek> weeks = homeService.getHome(USER_ID).getWeeks();
@@ -163,7 +163,7 @@ class HomeServiceTest {
         Event threeDays = event(2L, TODAY.plusDays(3).plusHours(23), "ES締切", null);
         Event fourDays = event(3L, TODAY.plusDays(4), "ES締切", null);
         Event interview = event(4L, TODAY.plusDays(1), "面接", null);
-        when(eventRepository.findByPeriod(TODAY, TODAY.plusDays(14), USER_ID))
+        when(eventRepository.findByPeriod(USER_ID, TODAY, TODAY.plusDays(14)))
                 .thenReturn(List.of(today, threeDays, fourDays, interview));
 
         HomeResponse home = homeService.getHome(USER_ID);

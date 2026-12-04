@@ -82,7 +82,7 @@ public class HomeService {
     /** 当日0:00〜14日後0:00（日本時間）に始まる予定。開始日時の早い順。 */
     private List<Event> upcomingEvents(Long userId, OffsetDateTime todayStart) {
         // findByPeriod は期間と重なる予定（前日開始で当日終了など）も返すため、開始日時で絞り込む
-        return eventRepository.findByPeriod(todayStart, todayStart.plusDays(UPCOMING_DAYS), userId).stream()
+        return eventRepository.findByPeriod(userId, todayStart, todayStart.plusDays(UPCOMING_DAYS)).stream()
                 .filter(event -> !event.getStartAt().isBefore(todayStart))
                 .sorted(Comparator.comparing(Event::getStartAt))
                 .toList();

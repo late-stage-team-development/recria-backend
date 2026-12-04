@@ -1,11 +1,10 @@
 package com.example.recria.controller;
 
-import com.example.recria.repository.UserRepository;
+import com.example.recria.dev.DevelopmentUserContext;
 import com.example.recria.service.HomeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,31 +18,26 @@ public class HomeController {
     private static final Logger log = LoggerFactory.getLogger(HomeController.class);
 
     private final HomeService homeService;
-    private final UserRepository userRepository;
+    private final DevelopmentUserContext userContext;
 
-    public HomeController(HomeService homeService, UserRepository userRepository) {
+    public HomeController(HomeService homeService, DevelopmentUserContext userContext) {
         this.homeService = homeService;
-        this.userRepository = userRepository;
+        this.userContext = userContext;
     }
 
     /** API-03 ホーム */
     @GetMapping("/home")
-    public String home(Authentication auth, Model model) {
-        model.addAttribute("home", homeService.getHome(currentUserId(auth)));
+    public String home(Model model) {
+        model.addAttribute("home", homeService.getHome(currentUserId()));
         return "home";
     }
 
     /**
      * ログイン中のユーザーIDを取得する。
-     * 認証（A担当）の実装が決まったら、ここだけ差し替える。
+     * 認証が入るまではチーム共通の DevelopmentUserContext（app.dev.user-id、既定は1）を使う。
      */
-    private Long currentUserId(Authentication auth) {
-        if (auth == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
-        return userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED))
-                .getUserId();
+    private Long currentUserId() {
+        return userContext.getUserId();
     }
 
     @ExceptionHandler(ResponseStatusException.class)
