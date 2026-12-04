@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head th:replace="~{fragments/layout :: head('予定詳細')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('予定詳細', ${backUrl})}"></header>
+<main class="event-page" data-event-detail
+      th:attr="data-company-id=${companyId},data-event-id=${eventId}">
+    <p class="eyebrow">SCHEDULE DETAIL</p>
+    <div class="event-detail-heading">
+        <div>
+            <span class="tag" data-event-tag hidden></span>
+            <h1 class="page-title" data-event-name>読み込み中…</h1>
+            <p class="page-sub" data-company-name></p>
+        </div>
+    </div>
+    <div class="notice" data-detail-message role="status" hidden></div>
+
+    <section class="card event-info-card">
+        <h2 class="block-label">日時</h2>
+        <p class="detail-value" data-event-datetime>—</p>
+        <p class="detail-sub" data-notify-at></p>
+    </section>
+    <section class="card event-info-card">
+        <h2 class="block-label">メモ</h2>
+        <p class="pre" data-event-memo>メモはありません。</p>
+    </section>
+
+    <div class="detail-actions">
+        <a class="btn btn-primary" data-edit-link th:href="@{/company/{cid}/event/{eid}/edit(cid=${companyId},eid=${eventId})}">予定を編集</a>
+        <a class="btn btn-sub" th:href="@{/company/{cid}/{eid}/reflection(cid=${companyId},eid=${eventId})}">振り返りを書く</a>
+    </div>
+    <button class="btn btn-danger-outline" type="button" data-delete-event>この予定を削除</button>
+</main>
+<nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
+<script defer th:src="@{/js/event-pages.js}"></script>
+</body>
+</html>

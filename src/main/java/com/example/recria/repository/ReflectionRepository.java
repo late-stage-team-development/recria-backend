@@ -25,6 +25,11 @@ public class ReflectionRepository {
         }, eventId).stream().findFirst();
     }
 
+    /** Delete the reflection associated with an event before deleting the event itself. */
+    public int deleteByEventId(long eventId) {
+        return jdbc.update("DELETE FROM reflections WHERE event_id=?", eventId);
+    }
+
     public Reflection save(long eventId, String text) {
         int updated = jdbc.update("UPDATE reflections SET reflection_text=?, updated_at=CURRENT_TIMESTAMP WHERE event_id=?", text, eventId);
         if (updated == 0) {

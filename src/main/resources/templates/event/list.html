@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head th:replace="~{fragments/layout :: head('予定')}" ></head>
+<body>
+<header th:replace="~{fragments/layout :: header('予定', null)}"></header>
+<main>
+    <div class="event-month-nav" aria-label="表示する月">
+        <a class="icon-btn" th:href="@{/event(month=${previousMonth})}" aria-label="前の月">‹</a>
+        <h2 class="event-month-title" th:text="${monthLabel}">2026年12月</h2>
+        <a class="icon-btn" th:href="@{/event(month=${nextMonth})}" aria-label="次の月">›</a>
+    </div>
+
+    <section class="section" aria-labelledby="monthly-events-title">
+        <div class="section-head">
+            <h2 id="monthly-events-title">この月の予定</h2>
+            <span class="meta" th:text="${#lists.size(events)} + '件'">0件</span>
+        </div>
+        <p th:if="${events.isEmpty()}" class="empty">
+            この月の予定はありません。<br>企業ページから予定を追加できます。
+        </p>
+        <a th:each="event : ${events}"
+           th:href="@{/company/{cid}/{eid}(cid=${event.companyId},eid=${event.eventId})}"
+           class="card card-link event-card">
+            <span class="date-box">
+                <span class="day" th:text="${#temporals.format(event.startAt, 'd')}">8</span>
+                <span class="dow" th:text="${#temporals.format(event.startAt, 'E')}">火</span>
+            </span>
+            <span class="grow">
+                <span class="event-top">
+                    <span class="event-time"
+                          th:text="${#temporals.format(event.startAt, 'HH:mm')} + (${event.endAt != null} ? ' – ' + ${#temporals.format(event.endAt, 'HH:mm')} : '')">10:00</span>
+                    <span th:if="${!#strings.isEmpty(event.eventTag)}" class="tag" th:text="${event.eventTag}">面接</span>
+                </span>
+                <span class="event-name" th:text="${event.eventName}">一次面接</span>
+                <span class="event-company" th:text="${event.companyName}">企業名</span>
+            </span>
+            <span aria-hidden="true">›</span>
+        </a>
+    </section>
+    <a th:href="@{/company(pick='event')}" class="btn btn-primary event-add-button">予定を追加する</a>
+</main>
+<nav th:replace="~{fragments/layout :: tabbar('event')}"></nav>
+</body>
+</html>

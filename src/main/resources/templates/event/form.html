@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head th:replace="~{fragments/layout :: head(${pageTitle})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header(${pageTitle}, ${backUrl})}"></header>
+<main class="event-page" data-event-form
+      th:attr="data-company-id=${companyId},data-event-id=${eventId},data-mode=${mode}">
+  <p class="eyebrow">SCHEDULE</p>
+  <h1 class="page-title" th:text="${pageTitle}">予定を登録</h1>
+  <p class="page-sub">選考や企業に関する予定を管理できます。</p>
+
+  <div class="notice" data-form-message role="status" hidden></div>
+  <form id="event-form" novalidate>
+    <div class="field">
+      <label for="eventName">予定名 <span class="req req-on">必須</span></label>
+      <input id="eventName" name="eventName" type="text" maxlength="100"
+             placeholder="例：一次面接" required>
+      <p class="hint">100文字以内で入力してください。</p>
+      <p class="error-text" data-error-for="eventName" hidden></p>
+    </div>
+
+    <div class="form-section">日時</div>
+    <div class="field">
+      <label for="startAt">開始日時 <span class="req req-on">必須</span></label>
+      <input id="startAt" name="startAt" type="datetime-local" required>
+      <p class="error-text" data-error-for="startAt" hidden></p>
+    </div>
+    <div class="field">
+      <label for="endAt">終了日時</label>
+      <input id="endAt" name="endAt" type="datetime-local">
+      <p class="hint">終了日時が決まっていない場合は空欄にできます。</p>
+      <p class="error-text" data-error-for="endAt" hidden></p>
+    </div>
+    <div class="field">
+      <label for="notifyAt">通知日時</label>
+      <input id="notifyAt" name="notifyAt" type="datetime-local">
+      <p class="hint">開始日時より前の日時を指定してください。</p>
+      <p class="error-text" data-error-for="notifyAt" hidden></p>
+    </div>
+
+    <div class="form-section">予定の情報</div>
+    <div class="field">
+      <label for="eventTag">タグ</label>
+      <select id="eventTag" name="eventTag">
+        <option value="">タグを選択</option>
+        <option value="説明会">説明会</option>
+        <option value="面接">面接</option>
+        <option value="面談">面談</option>
+        <option value="試験">試験</option>
+        <option value="その他">その他</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="eventMemo">メモ</label>
+      <textarea id="eventMemo" name="eventMemo" maxlength="1000"
+                placeholder="持ち物、確認したいこと、事前準備など"></textarea>
+      <p class="hint">1000文字以内</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-submit>保存する</button>
+      <a class="btn btn-sub" th:href="${backUrl}">キャンセル</a>
+    </div>
+  </form>
+</main>
+<nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
+<script defer th:src="@{/js/event-pages.js}"></script>
+</body>
+</html>

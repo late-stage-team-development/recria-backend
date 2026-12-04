@@ -25,7 +25,7 @@ public class EventController {
         return service.create(userContext.getUserId(), companyId, request);
     }
 
-    @GetMapping("/company/{companyId}/{eventId}")
+    @GetMapping("/api/company/{companyId}/{eventId}")
     public EventResponse find(@PathVariable long companyId, @PathVariable long eventId) {
         return service.find(userContext.getUserId(), companyId, eventId);
     }

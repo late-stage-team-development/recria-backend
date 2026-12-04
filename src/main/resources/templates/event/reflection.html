@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head th:replace="~{fragments/layout :: head('振り返り')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('振り返り', ${backUrl})}"></header>
+<main class="event-page" data-reflection-page
+      th:attr="data-company-id=${companyId},data-event-id=${eventId}">
+  <p class="eyebrow">REFLECTION</p>
+  <h1 class="page-title">振り返り</h1>
+  <p class="page-sub" data-reflection-event>予定情報を読み込み中…</p>
+
+  <div class="notice" data-reflection-message role="status" hidden></div>
+  <form id="reflection-form">
+    <div class="field">
+      <label for="reflectionText">振り返りメモ <span class="req req-on">必須</span></label>
+      <textarea id="reflectionText" name="reflectionText" maxlength="5000"
+                required placeholder="うまくできたこと、改善したいこと、次回に向けた準備などを記録しましょう。"></textarea>
+      <p class="hint">5000文字以内</p>
+      <p class="error-text" data-error-for="reflectionText" hidden></p>
+    </div>
+
+    <fieldset class="field">
+      <legend>選考結果</legend>
+      <div class="pills">
+        <label class="pill-option"><input type="radio" name="result" value="未定" checked><span>未定</span></label>
+        <label class="pill-option"><input type="radio" name="result" value="合格"><span>合格</span></label>
+        <label class="pill-option"><input type="radio" name="result" value="不合格"><span>不合格</span></label>
+      </div>
+    </fieldset>
+
+    <p class="sub" data-updated-at></p>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-submit>振り返りを保存</button>
+      <a class="btn btn-sub" th:href="${backUrl}">戻る</a>
+    </div>
+  </form>
+</main>
+<nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
+<script defer th:src="@{/js/event-pages.js}"></script>
+</body>
+</html>

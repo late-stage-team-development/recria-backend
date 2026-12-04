@@ -517,3 +517,62 @@ body.sheet-open { overflow: hidden; }
 .tag-lg { height: 32px; padding: 0 14px; font-size: 14px; }
 .tag .icon { width: 16px; height: 16px; }
 .status-history { margin-top: 10px; }
+
+
+/* ---------- 予定・振り返りページ ---------- */
+.eyebrow {
+    margin: 10px 0 2px;
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+.event-page { padding-bottom: 20px; }
+.event-page .page-title { margin-top: 4px; }
+.event-page .field { margin: 18px 0; }
+.event-page .form-section { margin-top: 26px; }
+.event-page .form-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 28px;
+}
+.event-page .form-actions .btn { width: 100%; }
+.event-info-card { margin-top: 12px; }
+.detail-value { font-size: 16px; font-weight: 700; }
+.detail-sub { margin-top: 6px; color: var(--text-sub); font-size: 13px; }
+.event-detail-heading { display: flex; justify-content: space-between; gap: 12px; }
+.event-detail-heading .tag { margin-bottom: 8px; }
+.detail-actions { display: grid; gap: 10px; margin: 24px 0 12px; }
+.detail-actions .btn { width: 100%; }
+.btn-danger-outline {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--danger);
+    border-radius: 12px;
+    color: var(--danger);
+    background: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-danger-outline:hover { background: #fff7f7; }
+.event-page textarea { min-height: 180px; }
+.event-page [data-form-message],
+.event-page [data-detail-message],
+.event-page [data-reflection-message] { margin: 12px 0 18px; }
+@media (min-width: 481px) {
+    .event-page { max-width: 448px; margin-inline: auto; }
+}
+
+/* ---------- /event 月別予定一覧 ---------- */
+.event-month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 18px 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px 8px;
+}
+.event-month-title { font-size: 18px; font-weight: 700; }
+.event-add-button { display: flex; width: 100%; margin-top: 24px; }

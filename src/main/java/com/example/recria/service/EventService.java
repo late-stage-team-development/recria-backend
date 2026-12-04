@@ -4,9 +4,11 @@ import com.example.recria.dto.EventRequest;
 import com.example.recria.dto.EventResponse;
 import com.example.recria.entity.Event;
 import com.example.recria.repository.EventRepository;
+import com.example.recria.repository.ReflectionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
@@ -16,7 +18,12 @@ import java.util.List;
 public class EventService {
     private final EventRepository events;
     private final JdbcTemplate jdbc;
-    public EventService(EventRepository events, JdbcTemplate jdbc) { this.events = events; this.jdbc = jdbc; }
+    private final ReflectionRepository reflections;
+    public EventService(EventRepository events, JdbcTemplate jdbc, ReflectionRepository reflections) {
+        this.events = events;
+        this.jdbc = jdbc;
+        this.reflections = reflections;
+    }
 
     public EventResponse create(long userId, long companyId, EventRequest req) {
         requireOwnedCompany(userId, companyId);
@@ -37,8 +44,12 @@ public class EventService {
         return toResponse(events.findById(eventId, companyId).orElseThrow(() -> notFound()));
     }
 
+    @Transactional
     public void delete(long userId, long companyId, long eventId) {
         requireOwnedCompany(userId, companyId);
+        // reflections.event_id has a foreign key to events.event_id. Remove the
+        // dependent reflection in the same transaction before deleting the event.
+        reflections.deleteByEventId(eventId);
         if (!events.delete(eventId, companyId)) throw notFound();
     }
 

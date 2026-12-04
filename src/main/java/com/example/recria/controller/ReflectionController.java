@@ -13,12 +13,12 @@ public class ReflectionController {
     private final DevelopmentUserContext userContext;
     public ReflectionController(ReflectionService service, DevelopmentUserContext userContext) { this.service = service; this.userContext = userContext; }
 
-    @GetMapping("/company/{companyId}/{eventId}/reflection")
+    @GetMapping("/api/company/{companyId}/{eventId}/reflection")
     public ReflectionResponse show(@PathVariable long companyId, @PathVariable long eventId) {
         return service.find(userContext.getUserId(), companyId, eventId);
     }
 
-    @PostMapping("/company/{companyId}/{eventId}/reflection/edit")
+    @PostMapping("/api/company/{companyId}/{eventId}/reflection/edit")
     public ReflectionResponse save(@PathVariable long companyId, @PathVariable long eventId,
                                    @Valid @RequestBody ReflectionRequest request) {
         return service.save(userContext.getUserId(), companyId, eventId, request.getReflectionText());
