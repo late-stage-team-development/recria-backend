@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ja">
-<head th:replace="~{fragments/layout :: head('エラー')}"></head>
+<head th:replace="~{fragments/layout :: head('ページが見つかりません')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('エラー', null)}"></header>
-<div class="card">
-    <p th:text="${errorMessage} ?: #{error.pageNotFound}">ページが見つかりません</p>
-    <a th:href="@{/home}" class="btn btn-sub">ホームへ戻る</a>
-</div>
+<header th:replace="~{fragments/layout :: header('', null)}"></header>
+<main class="error-page">
+    <span class="icon-circle icon-circle-lg"><svg th:replace="~{fragments/layout :: icon('circle-alert')}"></svg></span>
+    <h1 class="error-title" th:text="${errorMessage} ?: #{error.pageNotFound}">ページが見つかりません</h1>
+    <p class="sub">URLが正しいか、削除されていないかをご確認ください。</p>
+    <a th:href="@{/home}" class="btn">ホームへ戻る</a>
+</main>
 <nav th:replace="~{fragments/layout :: tabbar('')}"></nav>
 </body>
 </html>
