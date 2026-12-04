@@ -4,41 +4,33 @@ import com.example.recria.entity.Reflection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
-/** reflectionsテーブルを操作するRepository。 */
 @Repository
 public class ReflectionRepository {
-    private final JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbc;
+    public ReflectionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public ReflectionRepository(JdbcTemplate jdbcTemplate) { this.jdbcTemplate = jdbcTemplate; }
-
-    /** 予定IDから面接振り返りを取得する。 */
-    public Optional<Reflection> findByEventId(Long eventId) {
-        List<Reflection> rows = jdbcTemplate.query(
-                "SELECT event_id, reflection_text, updated_at FROM reflections WHERE event_id = ?",
-                (rs, rowNum) -> {
-                    Reflection reflection = new Reflection();
-                    reflection.setEventId(rs.getLong("event_id"));
-                    reflection.setReflectionText(rs.getString("reflection_text"));
-                    reflection.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
-                    return reflection;
-                }, eventId);
-        return rows.stream().findFirst();
+    public Optional<Reflection> findByEventId(long eventId) {
+        return jdbc.query("SELECT event_id, reflection_text, updated_at FROM reflections WHERE event_id=?", (rs, n) -> {
+            Reflection r = new Reflection();
+            r.setEventId(rs.getLong("event_id"));
+            r.setReflectionText(rs.getString("reflection_text"));
+            Timestamp t = rs.getTimestamp("updated_at");
+            r.setUpdatedAt(t == null ? null : t.toInstant().atOffset(ZoneOffset.UTC));
+            return r;
+        }, eventId).stream().findFirst();
     }
 
-    /** 面接振り返りを新規登録する。 */
-    public int create(Reflection reflection) {
-        return jdbcTemplate.update("INSERT INTO reflections (event_id, reflection_text, updated_at) " +
-                "VALUES (?, ?, CURRENT_TIMESTAMP)", reflection.getEventId(), reflection.getReflectionText());
-    }
-
-    /** 面接振り返りを更新する。 */
-    public int update(Reflection reflection) {
-        return jdbcTemplate.update("UPDATE reflections SET reflection_text = ?, updated_at = CURRENT_TIMESTAMP WHERE event_id = ?",
-                reflection.getReflectionText(), reflection.getEventId());
+    public Reflection save(long eventId, String text) {
+        int updated = jdbc.update("UPDATE reflections SET reflection_text=?, updated_at=CURRENT_TIMESTAMP WHERE event_id=?", text, eventId);
+        if (updated == 0) {
+            jdbc.update("INSERT INTO reflections(event_id, reflection_text, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)", eventId, text);
+        }
+        return findByEventId(eventId).orElseThrow();
     }
 }
 
