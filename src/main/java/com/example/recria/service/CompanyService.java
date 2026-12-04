@@ -50,8 +50,9 @@ public class CompanyService {
      */
     public List<CompanyResponse> search(Long userId, CompanySearchRequest request) {
         String keyword = request == null ? null : request.getKeyword();
+        String status = request == null ? null : emptyToNull(request.getStatus());
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return companyRepository.findAll(userId, keyword).stream()
+        return companyRepository.findAll(userId, keyword, status).stream()
                 .map(company -> {
                     CompanyResponse response = toCompanyResponse(company, null);
                     response.setNextEvent(eventRepository.findByCompanyId(company.getCompanyId()).stream()
@@ -64,13 +65,26 @@ public class CompanyService {
                 .toList();
     }
 
-    /** 企業詳細を紐づく予定一覧つきで取得する。本人以外・存在しない企業は404。 */
+    /**
+     * 企業詳細を紐づく予定一覧つきで取得する。本人以外・存在しない企業は404。
+     * 選考段階・経過はDBに持たず、開始日時を過ぎた予定を古い順に並べて求める（最新のものが選考段階）。
+     */
     public CompanyResponse getDetail(Long userId, Long companyId) {
         Company company = findOwnCompany(userId, companyId);
-        List<EventResponse> events = eventRepository.findByCompanyId(company.getCompanyId()).stream()
+        List<Event> events = eventRepository.findByCompanyId(company.getCompanyId());
+        CompanyResponse response = toCompanyResponse(company, events.stream()
                 .map(event -> toEventResponse(event, company.getCompanyName()))
+                .toList());
+
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        List<String> history = events.stream()
+                .filter(event -> event.getStartAt().isBefore(now))
+                .sorted(Comparator.comparing(Event::getStartAt))
+                .map(Event::getEventName)
                 .toList();
-        return toCompanyResponse(company, events);
+        response.setSelectionHistory(history);
+        response.setSelectionStage(history.isEmpty() ? null : history.get(history.size() - 1));
+        return response;
     }
 
     /** 編集画面の初期値を取得する。本人以外・存在しない企業は404。 */
@@ -80,6 +94,8 @@ public class CompanyService {
         request.setCompanyName(company.getCompanyName());
         request.setCompanyInfo(company.getCompanyInfo());
         request.setCompanyMemo(company.getCompanyMemo());
+        request.setCompanyStatus(company.getCompanyStatus());
+        request.setApplySource(company.getApplySource());
         return request;
     }
 
@@ -104,6 +120,8 @@ public class CompanyService {
         company.setCompanyName(normalize(request.getCompanyName()));
         company.setCompanyInfo(request.getCompanyInfo());
         company.setCompanyMemo(request.getCompanyMemo());
+        company.setCompanyStatus(emptyToNull(request.getCompanyStatus()));
+        company.setApplySource(emptyToNull(request.getApplySource()));
         if (companyRepository.update(company) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, COMPANY_NOT_FOUND);
         }
@@ -138,6 +156,8 @@ public class CompanyService {
         company.setCompanyName(normalize(request.getCompanyName()));
         company.setCompanyInfo(request.getCompanyInfo());
         company.setCompanyMemo(request.getCompanyMemo());
+        company.setCompanyStatus(emptyToNull(request.getCompanyStatus()));
+        company.setApplySource(emptyToNull(request.getApplySource()));
         Long companyId = companyRepository.create(company);
 
         Event event = new Event();
@@ -173,6 +193,8 @@ public class CompanyService {
         response.setCompanyName(company.getCompanyName());
         response.setCompanyInfo(company.getCompanyInfo());
         response.setCompanyMemo(company.getCompanyMemo());
+        response.setCompanyStatus(company.getCompanyStatus());
+        response.setApplySource(company.getApplySource());
         response.setEvents(events);
         return response;
     }

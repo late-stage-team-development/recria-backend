@@ -75,7 +75,7 @@ class CompanyServiceTest {
     void search_キーワードをそのままRepositoryに渡して結果を変換する() {
         CompanySearchRequest request = new CompanySearchRequest();
         request.setKeyword("テスト");
-        when(companyRepository.findAll(USER_ID, "テスト")).thenReturn(List.of(company(10L, "テスト株式会社")));
+        when(companyRepository.findAll(USER_ID, "テスト", null)).thenReturn(List.of(company(10L, "テスト株式会社")));
 
         List<CompanyResponse> result = companyService.search(USER_ID, request);
 
@@ -91,7 +91,7 @@ class CompanyServiceTest {
         OffsetDateTime now = OffsetDateTime.of(2026, 12, 3, 12, 0, 0, 0, ZoneOffset.ofHours(9));
         companyService = new CompanyService(companyRepository, eventRepository,
                 java.time.Clock.fixed(now.toInstant(), java.time.ZoneId.of("UTC")));
-        when(companyRepository.findAll(USER_ID, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
+        when(companyRepository.findAll(USER_ID, null, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
         when(eventRepository.findByCompanyId(1L)).thenReturn(List.of(
                 event(11L, 1L, now.plusDays(5), "面接"),
                 event(12L, 1L, now.minusDays(1), "面接"),
@@ -107,12 +107,12 @@ class CompanyServiceTest {
 
     @Test
     void search_キーワード未指定なら全件検索になる() {
-        when(companyRepository.findAll(USER_ID, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
+        when(companyRepository.findAll(USER_ID, null, null)).thenReturn(List.of(company(1L, "A社"), company(2L, "B社")));
 
         List<CompanyResponse> result = companyService.search(USER_ID, new CompanySearchRequest());
 
         assertThat(result).extracting(CompanyResponse::getCompanyName).containsExactly("A社", "B社");
-        verify(companyRepository).findAll(USER_ID, null);
+        verify(companyRepository).findAll(USER_ID, null, null);
     }
 
     @Test
@@ -128,6 +128,66 @@ class CompanyServiceTest {
         assertThat(result.getEvents().get(0).getCompanyName()).isEqualTo("テスト株式会社");
         assertThat(result.getEvents().get(0).getStartAt().getOffset()).isEqualTo(ZoneOffset.ofHours(9));
         assertThat(result.getEvents().get(0).getStartAt().getHour()).isEqualTo(10);
+    }
+
+    @Test
+    void search_選考状況で絞り込むときはキーワードとあわせてRepositoryに渡す() {
+        CompanySearchRequest request = new CompanySearchRequest();
+        request.setKeyword("テスト");
+        request.setStatus("内定");
+        Company company = company(10L, "テスト株式会社");
+        company.setCompanyStatus("内定");
+        company.setApplySource("リクナビ");
+        when(companyRepository.findAll(USER_ID, "テスト", "内定")).thenReturn(List.of(company));
+
+        List<CompanyResponse> result = companyService.search(USER_ID, request);
+
+        assertThat(result.get(0).getCompanyStatus()).isEqualTo("内定");
+        assertThat(result.get(0).getApplySource()).isEqualTo("リクナビ");
+    }
+
+    @Test
+    void search_選考状況が空ならnullとして全件を対象にする() {
+        CompanySearchRequest request = new CompanySearchRequest();
+        request.setStatus("");
+        when(companyRepository.findAll(USER_ID, null, null)).thenReturn(List.of());
+
+        companyService.search(USER_ID, request);
+
+        verify(companyRepository).findAll(USER_ID, null, null);
+    }
+
+    @Test
+    void getDetail_開始日時を過ぎた予定を古い順に並べ最新を選考段階にする() {
+        // 現在時刻：2026/12/03 12:00（日本時間）
+        OffsetDateTime now = OffsetDateTime.of(2026, 12, 3, 12, 0, 0, 0, ZoneOffset.ofHours(9));
+        companyService = new CompanyService(companyRepository, eventRepository,
+                java.time.Clock.fixed(now.toInstant(), java.time.ZoneId.of("UTC")));
+        when(companyRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(company(10L, "テスト株式会社")));
+        Event interview = event(2L, 10L, now.minusDays(1), "面接");
+        interview.setEventName("一次面接");
+        Event briefing = event(1L, 10L, now.minusDays(10), "説明会");
+        briefing.setEventName("会社説明会");
+        Event future = event(3L, 10L, now.plusDays(5), "面接");
+        future.setEventName("二次面接");
+        when(eventRepository.findByCompanyId(10L)).thenReturn(List.of(interview, future, briefing));
+
+        CompanyResponse result = companyService.getDetail(USER_ID, 10L);
+
+        assertThat(result.getSelectionHistory()).containsExactly("会社説明会", "一次面接");
+        assertThat(result.getSelectionStage()).isEqualTo("一次面接");
+    }
+
+    @Test
+    void getDetail_開始済みの予定がなければ選考段階はnull() {
+        when(companyRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(company(10L, "テスト株式会社")));
+        when(eventRepository.findByCompanyId(10L)).thenReturn(List.of(
+                event(1L, 10L, OffsetDateTime.now().plusDays(3), "面接")));
+
+        CompanyResponse result = companyService.getDetail(USER_ID, 10L);
+
+        assertThat(result.getSelectionHistory()).isEmpty();
+        assertThat(result.getSelectionStage()).isNull();
     }
 
     @Test
@@ -167,6 +227,22 @@ class CompanyServiceTest {
     }
 
     @Test
+    void update_選考状況と応募元を保存し空はnullにする() {
+        CompanyRequest request = new CompanyRequest();
+        request.setCompanyName("新社名");
+        request.setCompanyStatus("お見送り");
+        request.setApplySource("");
+        when(companyRepository.update(any())).thenReturn(1);
+
+        companyService.update(USER_ID, 10L, request);
+
+        ArgumentCaptor<Company> captor = ArgumentCaptor.forClass(Company.class);
+        verify(companyRepository).update(captor.capture());
+        assertThat(captor.getValue().getCompanyStatus()).isEqualTo("お見送り");
+        assertThat(captor.getValue().getApplySource()).isNull();
+    }
+
+    @Test
     void update_更新件数0なら404() {
         CompanyRequest request = new CompanyRequest();
         request.setCompanyName("新社名");
@@ -197,12 +273,17 @@ class CompanyServiceTest {
 
     @Test
     void getForEdit_現在の値を初期値にする() {
-        when(companyRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(company(10L, "テスト株式会社")));
+        Company company = company(10L, "テスト株式会社");
+        company.setCompanyStatus("選考中");
+        company.setApplySource("マイナビ");
+        when(companyRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(company));
 
         CompanyRequest form = companyService.getForEdit(USER_ID, 10L);
 
         assertThat(form.getCompanyName()).isEqualTo("テスト株式会社");
         assertThat(form.getCompanyMemo()).isEqualTo("メモ");
+        assertThat(form.getCompanyStatus()).isEqualTo("選考中");
+        assertThat(form.getApplySource()).isEqualTo("マイナビ");
     }
 
     @Test
@@ -231,6 +312,24 @@ class CompanyServiceTest {
         assertThat(eventCaptor.getValue().getEventName()).isEqualTo("説明会");
         assertThat(eventCaptor.getValue().getStartAt()).isEqualTo(start);
         assertThat(eventCaptor.getValue().getEventTag()).isNull();
+    }
+
+    @Test
+    void register_選考状況と応募元も保存する() {
+        CompanyRegisterRequest request = new CompanyRegisterRequest();
+        request.setCompanyName("新規株式会社");
+        request.setEventName("説明会");
+        request.setStartAt(OffsetDateTime.of(2026, 12, 20, 10, 0, 0, 0, ZoneOffset.ofHours(9)));
+        request.setCompanyStatus("選考中");
+        request.setApplySource("OfferBox");
+        when(companyRepository.create(any())).thenReturn(30L);
+
+        companyService.register(USER_ID, request);
+
+        ArgumentCaptor<Company> captor = ArgumentCaptor.forClass(Company.class);
+        verify(companyRepository).create(captor.capture());
+        assertThat(captor.getValue().getCompanyStatus()).isEqualTo("選考中");
+        assertThat(captor.getValue().getApplySource()).isEqualTo("OfferBox");
     }
 
     @Test
