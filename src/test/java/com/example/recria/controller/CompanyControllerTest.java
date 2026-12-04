@@ -373,7 +373,11 @@ class CompanyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("会社名を入力して下さい")))
                 .andExpect(content().string(containsString("予定名を入力して下さい")))
-                .andExpect(content().string(containsString("日時を選択して下さい")));
+                .andExpect(content().string(containsString("日時を選択して下さい")))
+                // エラーは入力欄と aria-describedby で結び付ける
+                .andExpect(content().string(containsString("aria-describedby=\"companyName-error\"")))
+                .andExpect(content().string(containsString("id=\"companyName-error\"")))
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")));
         verify(companyService, never()).register(any(), any());
     }
 
