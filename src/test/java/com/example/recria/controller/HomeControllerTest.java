@@ -135,12 +135,18 @@ class HomeControllerTest {
     }
 
     @Test
-    void 共通レイアウトはメニューと現在のタブを読み上げられる() throws Exception {
+    void 共通レイアウトは追加ボタンとカードと現在のタブを読み上げられる() throws Exception {
         when(homeService.getHome(USER_ID)).thenReturn(home(List.of(), List.of(), List.of()));
 
         mockMvc.perform(get("/home").with(user(EMAIL)))
-                .andExpect(content().string(containsString("aria-label=\"メニュー\"")))
-                .andExpect(content().string(containsString("href=\"/account\"")))
+                // ＋ボタン：JSが無効なら企業登録ページへ、有効なら追加のカードを開く
+                .andExpect(content().string(containsString("aria-label=\"追加\"")))
+                .andExpect(content().string(containsString("data-sheet-open=\"add-sheet\"")))
+                .andExpect(content().string(containsString("<dialog id=\"add-sheet\"")))
+                .andExpect(content().string(containsString("aria-label=\"閉じる\"")))
+                .andExpect(content().string(containsString("href=\"/company?pick=event\"")))
+                .andExpect(content().string(containsString("/js/app.js")))
+                .andExpect(content().string(not(containsString("aria-label=\"メニュー\""))))
                 .andExpect(content().string(containsString("aria-current=\"page\"")))
                 .andExpect(content().string(containsString("recria")));
     }

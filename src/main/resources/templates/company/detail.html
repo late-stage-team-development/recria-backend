@@ -11,7 +11,10 @@
 </div>
 <h1 class="page-title" th:text="${company.companyName}">株式会社〇〇</h1>
 
-<a th:href="@{/company/{id}/edit(id=${company.companyId})}" class="btn btn-sub">
+<!-- JSが有効ならカードで開き、無効なら編集ページへ移動する -->
+<a th:href="@{/company/{id}/edit(id=${company.companyId})}" class="btn btn-sub"
+   th:attr="data-sheet-src=@{/company/{id}/edit(id=${company.companyId})}"
+   data-sheet-select="#company-form" data-sheet-title="企業情報を編集">
     <svg th:replace="~{fragments/layout :: icon('pencil')}"></svg>企業情報を編集
 </a>
 

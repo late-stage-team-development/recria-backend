@@ -90,6 +90,27 @@ class CompanyControllerTest {
     }
 
     @Test
+    void list_企業を登録はJSが有効ならカードで開く() throws Exception {
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
+
+        mockMvc.perform(get("/company").with(user(EMAIL)))
+                .andExpect(content().string(containsString("<a href=\"/register\" class=\"btn\"")))
+                .andExpect(content().string(containsString("data-sheet-select=\"#company-form\"")))
+                .andExpect(content().string(containsString("id=\"company-cards\"")));
+    }
+
+    @Test
+    void list_pickがeventなら企業を選ぶと予定追加へ進む() throws Exception {
+        when(companyService.search(eq(USER_ID), any())).thenReturn(List.of(company(5L, "テスト株式会社")));
+
+        mockMvc.perform(get("/company").param("pick", "event").with(user(EMAIL)))
+                .andExpect(content().string(containsString("予定を追加する企業")))
+                .andExpect(content().string(containsString("href=\"/company/5/event\"")))
+                .andExpect(content().string(containsString("name=\"pick\" value=\"event\"")))
+                .andExpect(content().string(not(containsString("<a href=\"/register\" class=\"btn\""))));
+    }
+
+    @Test
     void list_次の予定を1行で表示する() throws Exception {
         CompanyResponse company = company(5L, "テスト株式会社");
         EventResponse next = new EventResponse();
@@ -165,7 +186,8 @@ class CompanyControllerTest {
                 .andExpect(content().string(containsString("href=\"/company/5/50\"")))
                 .andExpect(content().string(containsString("href=\"/company/5/event\"")))
                 .andExpect(content().string(containsString("/company/5/50/reflection")))
-                .andExpect(content().string(containsString("自分のメモ")));
+                .andExpect(content().string(containsString("自分のメモ")))
+                .andExpect(content().string(containsString("data-sheet-src=\"/company/5/edit\"")));
     }
 
     @Test
@@ -195,7 +217,8 @@ class CompanyControllerTest {
         mockMvc.perform(get("/company/5/edit").with(user(EMAIL)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("company/edit"))
-                .andExpect(content().string(containsString("value=\"テスト株式会社\"")));
+                .andExpect(content().string(containsString("value=\"テスト株式会社\"")))
+                .andExpect(content().string(containsString("id=\"company-form\"")));
     }
 
     @Test

@@ -1,18 +1,23 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ja">
 <head th:replace="~{fragments/layout :: head('企業一覧')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: header('企業一覧', null)}"></header>
-<p class="page-sub">登録した企業と、次の予定を確認できます</p>
+<!--
+  pick=event のときは「予定を追加する企業を選ぶ」画面として使う（ヘッダーの＋から開くカードでも読み込む）。
+  企業カードの行き先が予定追加（/company/{id}/event）になる。
+-->
+<body th:with="pick=${param.pick != null and param.pick[0] == 'event'}">
+<header th:replace="~{fragments/layout :: header(${pick} ? '予定を追加する企業' : '企業一覧', null)}"></header>
+<p class="page-sub" th:text="${pick} ? '予定を追加する企業を選んでください' : '登録した企業と、次の予定を確認できます'">登録した企業と、次の予定を確認できます</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <main>
 <form th:action="@{/company}" method="get" th:object="${search}" role="search" class="search-form">
+    <input th:if="${pick}" type="hidden" name="pick" value="event">
     <div class="search-box" th:classappend="${#fields.hasErrors('keyword')} ? 'has-error'">
         <svg th:replace="~{fragments/layout :: icon('search')}"></svg>
         <input type="search" th:field="*{keyword}" placeholder="企業名で検索" aria-label="企業名で検索"
                th:attr="aria-invalid=${#fields.hasErrors('keyword')} ? 'true', aria-describedby=${#fields.hasErrors('keyword')} ? 'keyword-error'">
-        <a th:if="${searched}" th:href="@{/company}" class="icon-btn" aria-label="検索語をクリア">
+        <a th:if="${searched}" th:href="${pick} ? @{/company(pick='event')} : @{/company}" class="icon-btn" aria-label="検索語をクリア">
             <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
         </a>
     </div>
@@ -20,7 +25,9 @@
 </form>
 <p id="keyword-error" class="error-text" th:if="${#fields.hasErrors('search.keyword')}" th:errors="${search.keyword}"></p>
 
-<a th:href="@{/register}" class="btn">
+<!-- JSが有効ならカードで開き、無効なら登録ページへ移動する -->
+<a th:unless="${pick}" th:href="@{/register}" class="btn"
+   th:attr="data-sheet-src=@{/register}" data-sheet-select="#company-form" data-sheet-title="企業を登録">
     <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>企業を登録
 </a>
 
@@ -30,19 +37,24 @@
             th:text="(${searched} ? '検索結果・' : '登録企業・') + ${#lists.size(companies)} + '社'">登録企業・3社</h2>
     </div>
 
-    <p th:if="${companies.isEmpty() and !#fields.hasErrors('search.*')}" class="empty"
-       th:text="${searched} ? #{company.search.empty} : #{company.list.empty}">該当する企業がありません</p>
+    <!-- id="company-cards" はヘッダーの＋（予定を追加）のカードでも読み込む -->
+    <div id="company-cards">
+        <p th:if="${companies.isEmpty() and !#fields.hasErrors('search.*')}" class="empty"
+           th:text="${searched} ? #{company.search.empty} : #{company.list.empty}">該当する企業がありません</p>
 
-    <a th:each="company : ${companies}" th:href="@{/company/{id}(id=${company.companyId})}" class="card card-link">
-        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
-        <span class="grow">
-            <span class="company-name" th:text="${company.companyName}">企業名</span>
-            <span class="sub one-line" th:if="${company.nextEvent != null}"
-                  th:text="'次の予定：' + ${#temporals.format(company.nextEvent.startAt, 'M/d（E）')} + ${company.nextEvent.eventName}">次の予定：12/5（土） ES提出</span>
-            <span class="sub one-line" th:if="${company.nextEvent == null}">これからの予定はありません</span>
-        </span>
-        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
-    </a>
+        <a th:each="company : ${companies}"
+           th:href="${pick} ? @{/company/{id}/event(id=${company.companyId})} : @{/company/{id}(id=${company.companyId})}"
+           class="card card-link">
+            <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+            <span class="grow">
+                <span class="company-name" th:text="${company.companyName}">企業名</span>
+                <span class="sub one-line" th:if="${company.nextEvent != null}"
+                      th:text="'次の予定：' + ${#temporals.format(company.nextEvent.startAt, 'M/d（E）')} + ${company.nextEvent.eventName}">次の予定：12/5（土）ES提出</span>
+                <span class="sub one-line" th:if="${company.nextEvent == null}">これからの予定はありません</span>
+            </span>
+            <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+        </a>
+    </div>
 </section>
 </main>
 

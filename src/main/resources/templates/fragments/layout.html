@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title th:text="${title} + ' | recria'">recria</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 
@@ -25,12 +26,60 @@
             </a>
             <span class="app-bar-title" th:text="${title}">画面名</span>
         </th:block>
-        <a th:href="@{/account}" class="icon-btn menu-link" aria-label="メニュー">
-            <svg th:replace="~{fragments/layout :: icon('menu')}"></svg>
+        <!-- JSが無効な場合は企業登録ページへ移動する -->
+        <a th:href="@{/register}" class="icon-btn add-link" aria-label="追加" aria-haspopup="dialog"
+           data-sheet-open="add-sheet">
+            <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>
         </a>
     </div>
+    <dialog th:replace="~{fragments/layout :: sheet('add-sheet', '追加', ~{fragments/layout :: addSheetBody})}"></dialog>
+    <dialog th:replace="~{fragments/layout :: sheet('remote-sheet', '', null)}"></dialog>
     <h1 th:if="${backUrl == null and !#strings.isEmpty(title)}" class="page-title" th:text="${title}">タイトル</h1>
 </header>
+
+<!--
+  前に出てくるカード（ボトムシート）の共通部品。どの画面からでも使える。
+    id    : dialog の id（開くボタンの data-sheet-open に同じ値を書く）
+    title : カードの見出し
+    body  : 中身のフラグメント（例：~{company/sheets :: body}）。null なら空（JSで読み込む場合）
+  開き方・閉じ方は static/js/app.js の先頭のコメントを参照。
+-->
+<dialog th:fragment="sheet(id, title, body)" th:id="${id}" class="sheet"
+        th:attr="aria-labelledby=${id} + '-title'">
+    <div class="sheet-panel">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+            <h2 th:id="${id} + '-title'" class="sheet-title" th:text="${title}">タイトル</h2>
+            <button type="button" class="icon-btn" data-sheet-close aria-label="閉じる">
+                <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+            </button>
+        </div>
+        <div class="sheet-body" th:insert="${body != null} ? ${body} : ~{}"></div>
+    </div>
+</dialog>
+
+<!-- ヘッダーの「＋」で開くカードの中身 -->
+<div th:fragment="addSheetBody" class="sheet-menu">
+    <a th:href="@{/register}" class="sheet-option"
+       th:attr="data-sheet-src=@{/register}" data-sheet-select="#company-form" data-sheet-title="企業を登録">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+        <span class="grow">
+            <span class="title">企業を登録</span>
+            <span class="sub">企業と最初の予定をまとめて登録します</span>
+        </span>
+        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+    </a>
+    <a th:href="@{/company(pick='event')}" class="sheet-option"
+       th:attr="data-sheet-src=@{/company(pick='event')}" data-sheet-select="#company-cards"
+       data-sheet-title="予定を追加する企業を選ぶ">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('calendar-days')}"></svg></span>
+        <span class="grow">
+            <span class="title">予定を追加</span>
+            <span class="sub">企業を選んでから予定を追加します</span>
+        </span>
+        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+    </a>
+</div>
 
 <!-- flash attribute の完了メッセージ -->
 <div th:fragment="flash" th:if="${message != null}" class="flash" role="status" th:text="${message}">完了しました</div>
@@ -80,9 +129,6 @@
         </th:block>
         <th:block th:case="'user-round'">
             <circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>
-        </th:block>
-        <th:block th:case="'menu'">
-            <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
         </th:block>
         <th:block th:case="'chevron-left'"><path d="m15 18-6-6 6-6"/></th:block>
         <th:block th:case="'chevron-right'"><path d="m9 18 6-6-6-6"/></th:block>
