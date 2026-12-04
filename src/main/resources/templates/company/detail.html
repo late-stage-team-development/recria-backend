@@ -9,7 +9,15 @@
 <div class="detail-hero">
     <span class="icon-square"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
 </div>
-<h1 class="page-title" th:text="${company.companyName}">株式会社〇〇</h1>
+<div class="title-row">
+    <h1 class="page-title" th:text="${company.companyName}">株式会社〇〇</h1>
+    <!-- JSが有効なときだけ表示する（無効なときは画面の一番下に削除フォームを出す） -->
+    <button type="button" class="icon-btn more-btn" aria-label="その他の操作" aria-haspopup="dialog"
+            data-sheet-open="company-actions" data-js-only hidden>
+        <svg th:replace="~{fragments/layout :: icon('ellipsis')}"></svg>
+    </button>
+</div>
+<dialog th:replace="~{fragments/layout :: sheet('company-actions', 'その他の操作', ~{company/detail-parts :: actions})}"></dialog>
 
 <!-- JSが有効ならカードで開き、無効なら編集ページへ移動する -->
 <a th:href="@{/company/{id}/edit(id=${company.companyId})}" class="btn btn-sub"
@@ -59,13 +67,13 @@
     <p th:if="${#strings.isEmpty(company.companyMemo)}" class="muted">未入力</p>
 </section>
 
-<form th:action="@{/company/{id}/delete(id=${company.companyId})}" method="post" class="danger-zone"
-      onsubmit="return confirm('この企業と、紐づく予定・振り返りをすべて削除します。よろしいですか？');">
-    <button type="submit" class="btn btn-danger btn-small">
-        <svg th:replace="~{fragments/layout :: icon('trash-2')}"></svg>企業を削除
-    </button>
-    <p class="sub">紐づく予定と振り返りも削除されます</p>
-</form>
+<noscript>
+    <form th:replace="~{company/detail-parts :: deleteFallback}"></form>
+</noscript>
+<!-- <dialog> に対応していないブラウザ用（app.js が表示する） -->
+<div data-no-dialog-only hidden>
+    <form th:replace="~{company/detail-parts :: deleteFallback}"></form>
+</div>
 </main>
 
 <nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>

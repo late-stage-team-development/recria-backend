@@ -15,6 +15,16 @@
  *   3) 閉じる：閉じるボタン（data-sheet-close）、Escキー、背景のクリック。
  *      開いている間は Tab キーのフォーカスがカードの中を回る。閉じたら開いたボタンへ戻る。
  *
+ *   4) 同じカードの中で表示を切り替える（例：操作メニュー → 削除の確認）
+ *        <div class="sheet-view" data-view="menu" data-view-title="その他の操作">…
+ *          <button type="button" data-sheet-view="confirm">削除</button></div>
+ *        <div class="sheet-view" data-view="confirm" data-view-title="削除の確認" hidden>…</div>
+ *      切り替えたら、その中の [data-autofocus]（なければ最初の操作できる要素）にフォーカスする。
+ *      カードを開くたびに最初の表示に戻る。
+ *
+ *   JSが無効なときに隠す要素には data-js-only と hidden を付ける（JSが表示する）。
+ *   <dialog> 非対応ブラウザ向けの代わりの要素には data-no-dialog-only と hidden を付ける。
+ *
  *   JSから使う場合：window.recria.openSheet('id') / window.recria.closeSheet('id')
  */
 (function () {
@@ -25,9 +35,15 @@
         'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (typeof HTMLDialogElement === 'undefined') {
-        return; // <dialog> 非対応のブラウザでは、リンクのままページ移動させる
+    function reveal(selector) {
+        document.querySelectorAll(selector).forEach(function (el) { el.hidden = false; });
     }
+
+    if (typeof HTMLDialogElement === 'undefined') {
+        reveal('[data-no-dialog-only]'); // 代わりの要素（削除フォームなど）を出す
+        return; // リンクはそのままページ移動させる
+    }
+    reveal('[data-js-only]');
 
     /** カードを開いたボタン（閉じたときにフォーカスを戻す先） */
     var returnFocusTo = new WeakMap();
@@ -37,9 +53,29 @@
         return el && el.tagName === 'DIALOG' ? el : null;
     }
 
+    /** カードの中の表示を切り替える。name が null なら最初の表示に戻す */
+    function showView(sheet, name, focus) {
+        var views = sheet.querySelectorAll('.sheet-view');
+        if (views.length === 0) return;
+        var target = null;
+        views.forEach(function (view, i) {
+            var match = name ? view.getAttribute('data-view') === name : i === 0;
+            view.hidden = !match;
+            if (match) target = view;
+        });
+        if (!target) return;
+        var title = target.getAttribute('data-view-title');
+        if (title) sheet.querySelector('.sheet-title').textContent = title;
+        if (focus) {
+            var el = target.querySelector('[data-autofocus]') || target.querySelector(FOCUSABLE);
+            if (el) el.focus();
+        }
+    }
+
     function openSheet(sheet, opener) {
         if (typeof sheet === 'string') sheet = getSheet(sheet);
         if (!sheet) return false;
+        showView(sheet, null, false);
         if (opener) {
             // 別のカードの中から開いた場合は、最初に開いたボタンへ戻す
             var parent = opener.closest('dialog.sheet');
@@ -176,12 +212,15 @@
     /* ---------- イベント ---------- */
 
     document.addEventListener('click', function (e) {
-        var el = e.target.closest('[data-sheet-src], [data-sheet-open], [data-sheet-close]');
+        var el = e.target.closest('[data-sheet-src], [data-sheet-open], [data-sheet-close], [data-sheet-view]');
         if (!el || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
         if (el.hasAttribute('data-sheet-close')) {
             e.preventDefault();
             closeSheet(el.closest('dialog'));
+        } else if (el.hasAttribute('data-sheet-view')) {
+            e.preventDefault();
+            showView(el.closest('dialog'), el.getAttribute('data-sheet-view'), true);
         } else if (el.hasAttribute('data-sheet-src')) {
             if (openRemote(el)) e.preventDefault();
         } else if (el.hasAttribute('data-sheet-open')) {

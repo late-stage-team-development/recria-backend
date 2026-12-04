@@ -304,14 +304,33 @@ class CompanyControllerTest {
     }
 
     @Test
-    void detail_確認ダイアログ付きの削除ボタンを表示する() throws Exception {
-        when(companyService.getDetail(USER_ID, 5L)).thenReturn(company(5L, "テスト株式会社"));
+    void detail_その他の操作から削除の確認カードを開ける() throws Exception {
+        CompanyResponse company = company(5L, "テスト株式会社");
+        EventResponse event = new EventResponse();
+        event.setEventId(50L);
+        event.setEventName("一次面接");
+        event.setStartAt(OffsetDateTime.of(2026, 12, 1, 10, 0, 0, 0, ZoneOffset.ofHours(9)));
+        company.setEvents(List.of(event));
+        when(companyService.getDetail(USER_ID, 5L)).thenReturn(company);
 
         mockMvc.perform(get("/company/5").with(user(EMAIL)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("action=\"/company/5/delete\"")))
-                .andExpect(content().string(containsString("method=\"post\"")))
-                .andExpect(content().string(containsString("return confirm(")));
+                // 「…」ボタンとカード
+                .andExpect(content().string(containsString("aria-label=\"その他の操作\"")))
+                .andExpect(content().string(containsString("data-sheet-open=\"company-actions\"")))
+                .andExpect(content().string(containsString("<dialog id=\"company-actions\"")))
+                .andExpect(content().string(containsString("data-sheet-view=\"confirm-delete\"")))
+                // 削除の確認
+                .andExpect(content().string(containsString("企業を削除しますか？")))
+                .andExpect(content().string(containsString("関連する予定 1件")))
+                .andExpect(content().string(containsString("この企業の予定と振り返りもすべて削除されます。元に戻せません。")))
+                .andExpect(content().string(containsString("data-autofocus>キャンセル")))
+                .andExpect(content().string(containsString("action=\"/company/5/delete\" method=\"post\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                // JSが無効な場合の削除フォーム
+                .andExpect(content().string(containsString("<noscript>")))
+                // ブラウザの confirm() は使わない
+                .andExpect(content().string(not(containsString("confirm("))));
     }
 
     static final String FUTURE =OffsetDateTime.now(ZoneOffset.ofHours(9)).plusDays(10)

@@ -18,6 +18,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: #f2f2f2; }
 body {
     margin: 0 auto;
@@ -333,6 +334,8 @@ form .pill-option { display: inline-block; margin: 0; }
 .btn-sub:hover { background: #fafafa; }
 .btn-danger { background: #fff; color: var(--danger); border-color: var(--danger); }
 .btn-danger:hover { background: #fef2f2; }
+.btn-danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger-solid:hover { background: #991b1b; }
 .btn-small { width: auto; min-height: 44px; padding: 8px 14px; margin: 0; font-size: 14px; }
 .btn-small .icon { width: 18px; height: 18px; }
 .search-form { display: flex; gap: 8px; }
@@ -462,3 +465,41 @@ body.sheet-open { overflow: hidden; }
 .sheet-option .title { display: block; font-weight: 700; }
 .sheet-option .sub { display: block; font-size: 12px; }
 .sheet-body .card:last-child { margin-bottom: 0; }
+
+/* ---------- 企業詳細：「…」メニューと削除の確認 ---------- */
+.title-row { display: flex; align-items: flex-start; gap: 8px; }
+.title-row .page-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.more-btn { margin: 4px -8px 0 0; }
+.action-list { list-style: none; margin: 0; padding: 0 0 8px; }
+.action-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+}
+.action-item:hover { background: #fafafa; }
+.action-danger { color: var(--danger); }
+.confirm { text-align: center; padding: 4px 0 8px; }
+.icon-danger { background: #fef2f2; color: var(--danger); }
+.confirm-title { font-size: 20px; font-weight: 700; margin: 16px 0 12px; }
+.confirm-target {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+.confirm-target .title { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.confirm-target .sub { display: block; }
+.confirm-note { font-size: 13px; color: var(--danger); font-weight: 700; margin: 12px 0 4px; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.confirm-actions .btn { margin: 0; }
