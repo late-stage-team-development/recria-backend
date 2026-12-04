@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<!--
+  企業の登録・編集フォームの部品。th:object を指定した form の中から th:replace で読み込む。
+  - ラベルは常に表示し、横に「必須」「任意」を出す。
+  - エラーは項目の直下に出し、aria-describedby / aria-invalid で入力欄と結び付ける。
+-->
+<body>
+
+<!-- 1行テキスト -->
+<div th:fragment="text(name, label, required, max, placeholder)" class="field"
+     th:with="err=${#fields.hasErrors(name)}">
+    <label th:for="${name}">
+        <span th:text="${label}">会社名</span>
+        <span class="req" th:classappend="${required} ? 'req-on'" th:text="${required} ? '必須' : '任意'">必須</span>
+    </label>
+    <input type="text" th:field="*{__${name}__}"
+           th:attr="maxlength=${max}, placeholder=${placeholder}, aria-required=${required} ? 'true',
+                    aria-invalid=${err} ? 'true', aria-describedby=${err} ? ${name} + '-error'">
+    <p th:if="${err}" th:id="${name} + '-error'" class="error-text" th:errors="*{__${name}__}"></p>
+</div>
+
+<!-- 複数行テキスト（任意項目） -->
+<div th:fragment="textarea(name, label, max)" class="field" th:with="err=${#fields.hasErrors(name)}">
+    <label th:for="${name}">
+        <span th:text="${label}">企業情報</span>
+        <span class="req">任意</span>
+    </label>
+    <textarea th:field="*{__${name}__}"
+              th:attr="maxlength=${max}, aria-invalid=${err} ? 'true', aria-describedby=${err} ? ${name} + '-error'"></textarea>
+    <p th:if="${err}" th:id="${name} + '-error'" class="error-text" th:errors="*{__${name}__}"></p>
+</div>
+
+<!--
+  日時（datetime-local）。extra には相関チェックのエラー項目名（なければ null）、
+  hint には補足（なければ null）を渡す。
+-->
+<div th:fragment="datetime(name, label, required, extra, hint)" class="field"
+     th:with="err=${#fields.hasErrors(name)}, extraErr=${extra != null and #fields.hasErrors(extra)},
+              describedBy=${(hint != null ? name + '-hint ' : '') + (err ? name + '-error ' : '') + (extraErr ? extra + '-error' : '')}">
+    <label th:for="${name}">
+        <span th:text="${label}">開始日時</span>
+        <span class="req" th:classappend="${required} ? 'req-on'" th:text="${required} ? '必須' : '任意'">必須</span>
+    </label>
+    <p th:if="${hint != null}" th:id="${name} + '-hint'" class="hint" th:text="${hint}">補足</p>
+    <input type="datetime-local" th:field="*{__${name}__}"
+           th:attr="aria-required=${required} ? 'true', aria-invalid=${err or extraErr} ? 'true',
+                    aria-describedby=${#strings.isEmpty(#strings.trim(describedBy))} ? null : ${#strings.trim(describedBy)}">
+    <p th:if="${err}" th:id="${name} + '-error'" class="error-text" th:errors="*{__${name}__}"></p>
+    <p th:if="${extraErr}" th:id="${extra} + '-error'" class="error-text" th:errors="*{__${extra}__}"></p>
+</div>
+
+<!--
+  ピル型のラジオボタン（任意項目）。選択中は黒地に✓。
+  options は選択肢のリスト、emptyLabel は「指定しない」の表示名。
+-->
+<fieldset th:fragment="pills(name, legend, options, emptyLabel)" class="field pill-group"
+          th:with="err=${#fields.hasErrors(name)}"
+          th:attr="aria-invalid=${err} ? 'true', aria-describedby=${err} ? ${name} + '-error'">
+    <legend>
+        <span th:text="${legend}">種類</span>
+        <span class="req">任意</span>
+    </legend>
+    <div class="pills">
+        <label class="pill-option">
+            <input type="radio" th:name="${name}" value=""
+                   th:checked="*{__${name}__ == null or __${name}__ == ''}">
+            <span th:text="${emptyLabel}">指定しない</span>
+        </label>
+        <label class="pill-option" th:each="opt : ${options}">
+            <input type="radio" th:field="*{__${name}__}" th:value="${opt}">
+            <span th:text="${opt}">面接</span>
+        </label>
+    </div>
+    <p th:if="${err}" th:id="${name} + '-error'" class="error-text" th:errors="*{__${name}__}"></p>
+</fieldset>
+
+</body>
+</html>

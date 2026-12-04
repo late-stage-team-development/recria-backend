@@ -43,6 +43,24 @@ public class Company {
         this.companyMemo = companyMemo;
     }
 
+    /** 選考状況（選考中／内定／お見送り／辞退）。未設定は null。 */
+    public String getCompanyStatus() {
+        return companyStatus;
+    }
+
+    public void setCompanyStatus(String companyStatus) {
+        this.companyStatus = companyStatus;
+    }
+
+    /** 応募元（リクナビ／マイナビ／OfferBox／その他）。未設定は null。 */
+    public String getApplySource() {
+        return applySource;
+    }
+
+    public void setApplySource(String applySource) {
+        this.applySource = applySource;
+    }
+
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
@@ -64,6 +82,8 @@ public class Company {
     private String companyName;
     private String companyInfo;
     private String companyMemo;
+    private String companyStatus;
+    private String applySource;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 

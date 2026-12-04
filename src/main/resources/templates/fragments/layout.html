@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<!-- 共通部品。各画面から th:replace で読み込む。 -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title th:text="${title} + ' | recria'">recria</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<!--
+  画面上部のバー。
+  backUrl が null なら左にアプリ名を出し、title を大見出し（h1）として表示する。
+  backUrl を渡すと「<」と画面名を出す（大見出しは各画面で書く）。
+-->
+<header th:fragment="header(title, backUrl)" class="app-header">
+    <div class="app-bar">
+        <th:block th:if="${backUrl == null}">
+            <a th:href="@{/home}" class="app-brand">recria</a>
+        </th:block>
+        <th:block th:if="${backUrl != null}">
+            <a th:href="@{${backUrl}}" class="icon-btn back-link" aria-label="戻る">
+                <svg th:replace="~{fragments/layout :: icon('chevron-left')}"></svg>
+            </a>
+            <span class="app-bar-title" th:text="${title}">画面名</span>
+        </th:block>
+        <!-- JSが無効な場合は企業登録ページへ移動する -->
+        <a th:href="@{/register}" class="icon-btn add-link" aria-label="追加" aria-haspopup="dialog"
+           data-sheet-open="add-sheet">
+            <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>
+        </a>
+    </div>
+    <dialog th:replace="~{fragments/layout :: sheet('add-sheet', '追加', ~{fragments/layout :: addSheetBody})}"></dialog>
+    <dialog th:replace="~{fragments/layout :: sheet('remote-sheet', '', null)}"></dialog>
+    <h1 th:if="${backUrl == null and !#strings.isEmpty(title)}" class="page-title" th:text="${title}">タイトル</h1>
+</header>
+
+<!--
+  前に出てくるカード（ボトムシート）の共通部品。どの画面からでも使える。
+    id    : dialog の id（開くボタンの data-sheet-open に同じ値を書く）
+    title : カードの見出し
+    body  : 中身のフラグメント（例：~{company/sheets :: body}）。null なら空（JSで読み込む場合）
+  開き方・閉じ方は static/js/app.js の先頭のコメントを参照。
+-->
+<dialog th:fragment="sheet(id, title, body)" th:id="${id}" class="sheet"
+        th:attr="aria-labelledby=${id} + '-title'">
+    <div class="sheet-panel">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="sheet-head">
+            <h2 th:id="${id} + '-title'" class="sheet-title" th:text="${title}">タイトル</h2>
+            <button type="button" class="icon-btn" data-sheet-close aria-label="閉じる">
+                <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+            </button>
+        </div>
+        <div class="sheet-body" th:insert="${body != null} ? ${body} : ~{}"></div>
+    </div>
+</dialog>
+
+<!-- ヘッダーの「＋」で開くカードの中身 -->
+<div th:fragment="addSheetBody" class="sheet-menu">
+    <a th:href="@{/register}" class="sheet-option"
+       th:attr="data-sheet-src=@{/register}" data-sheet-select="#company-form" data-sheet-title="企業を登録">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+        <span class="grow">
+            <span class="title">企業を登録</span>
+            <span class="sub">企業と最初の予定をまとめて登録します</span>
+        </span>
+        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+    </a>
+    <a th:href="@{/company(pick='event')}" class="sheet-option"
+       th:attr="data-sheet-src=@{/company(pick='event')}" data-sheet-select="#company-cards"
+       data-sheet-title="予定を追加する企業を選ぶ">
+        <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('calendar-days')}"></svg></span>
+        <span class="grow">
+            <span class="title">予定を追加</span>
+            <span class="sub">企業を選んでから予定を追加します</span>
+        </span>
+        <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+    </a>
+</div>
+
+<!-- flash attribute の完了メッセージ -->
+<div th:fragment="flash" th:if="${message != null}" class="flash" role="status" th:text="${message}">完了しました</div>
+
+<!-- 下タブ。active には home / event / company / account のいずれかを渡す。 -->
+<nav th:fragment="tabbar(active)" class="tabbar" aria-label="メインメニュー">
+    <a th:href="@{/home}" th:classappend="${active == 'home'} ? 'active'"
+       th:attr="aria-current=${active == 'home'} ? 'page'">
+        <svg th:replace="~{fragments/layout :: icon('house')}"></svg><span>ホーム</span>
+    </a>
+    <a th:href="@{/event}" th:classappend="${active == 'event'} ? 'active'"
+       th:attr="aria-current=${active == 'event'} ? 'page'">
+        <svg th:replace="~{fragments/layout :: icon('calendar-days')}"></svg><span>予定</span>
+    </a>
+    <a th:href="@{/company}" th:classappend="${active == 'company'} ? 'active'"
+       th:attr="aria-current=${active == 'company'} ? 'page'">
+        <svg th:replace="~{fragments/layout :: icon('building-2')}"></svg><span>企業一覧</span>
+    </a>
+    <a th:href="@{/account}" th:classappend="${active == 'account'} ? 'active'"
+       th:attr="aria-current=${active == 'account'} ? 'page'">
+        <svg th:replace="~{fragments/layout :: icon('user-round')}"></svg><span>アカウント</span>
+    </a>
+</nav>
+
+<!--
+  線画アイコン（Lucide 相当、24x24）。装飾なので読み上げ対象から外す。
+  意味を伝える場合は、親要素に aria-label か見えるテキストを付ける。
+-->
+<svg th:fragment="icon(name)" class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true" focusable="false">
+    <th:block th:switch="${name}">
+        <th:block th:case="'house'">
+            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+            <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        </th:block>
+        <th:block th:case="'calendar-days'">
+            <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>
+            <path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>
+            <path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>
+        </th:block>
+        <th:block th:case="'building-2'">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+            <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+        </th:block>
+        <th:block th:case="'user-round'">
+            <circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>
+        </th:block>
+        <th:block th:case="'ellipsis'">
+            <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+        </th:block>
+        <th:block th:case="'chevron-left'"><path d="m15 18-6-6 6-6"/></th:block>
+        <th:block th:case="'chevron-right'"><path d="m9 18 6-6-6-6"/></th:block>
+        <th:block th:case="'pencil'">
+            <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+            <path d="m15 5 4 4"/>
+        </th:block>
+        <th:block th:case="'bell'">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0"/>
+            <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>
+        </th:block>
+        <th:block th:case="'search'"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></th:block>
+        <th:block th:case="'x'"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></th:block>
+        <th:block th:case="'plus'"><path d="M5 12h14"/><path d="M12 5v14"/></th:block>
+        <th:block th:case="'check'"><path d="M20 6 9 17l-5-5"/></th:block>
+        <th:block th:case="'triangle-alert'">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
+            <path d="M12 9v4"/><path d="M12 17h.01"/>
+        </th:block>
+        <th:block th:case="'circle-alert'">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+        </th:block>
+        <th:block th:case="'trash-2'">
+            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+        </th:block>
+    </th:block>
+</svg>
+
+</body>
+</html>

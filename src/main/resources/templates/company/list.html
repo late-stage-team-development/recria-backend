@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head th:replace="~{fragments/layout :: head('企業一覧')}"></head>
+<!--
+  pick=event のときは「予定を追加する企業を選ぶ」画面として使う（ヘッダーの＋から開くカードでも読み込む）。
+  企業カードの行き先が予定追加（/company/{id}/event）になる。
+-->
+<body th:with="pick=${param.pick != null and param.pick[0] == 'event'},
+                filtered=${searched or !#strings.isEmpty(search.status)}">
+<header th:replace="~{fragments/layout :: header(${pick} ? '予定を追加する企業' : '企業一覧', null)}"></header>
+<p class="page-sub" th:text="${pick} ? '予定を追加する企業を選んでください' : '登録した企業と、次の予定を確認できます'">登録した企業と、次の予定を確認できます</p>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main>
+<form th:action="@{/company}" method="get" th:object="${search}" role="search" class="search-area" data-autosubmit>
+<div class="search-form">
+    <input th:if="${pick}" type="hidden" name="pick" value="event">
+    <div class="search-box" th:classappend="${#fields.hasErrors('keyword')} ? 'has-error'">
+        <svg th:replace="~{fragments/layout :: icon('search')}"></svg>
+        <input type="search" th:field="*{keyword}" placeholder="企業名で検索" aria-label="企業名で検索"
+               th:attr="aria-invalid=${#fields.hasErrors('keyword')} ? 'true', aria-describedby=${#fields.hasErrors('keyword')} ? 'keyword-error'">
+        <a th:if="${searched}" class="icon-btn" aria-label="検索語をクリア"
+           th:href="@{/company(status=${#strings.isEmpty(search.status)} ? null : ${search.status}, pick=${pick} ? 'event' : null)}">
+            <svg th:replace="~{fragments/layout :: icon('x')}"></svg>
+        </a>
+    </div>
+    <button type="submit" class="btn">検索</button>
+</div>
+<!-- 選考状況での絞り込み（キーワードとの AND 条件）。JSが有効なら選んだ時点で検索する -->
+<fieldset class="filter-pills" th:with="err=${#fields.hasErrors('status')}"
+          th:attr="aria-describedby=${err} ? 'status-error'">
+    <legend class="sr-only">選考状況で絞り込み</legend>
+    <div class="pills">
+        <label class="pill-option">
+            <input type="radio" name="status" value="" th:checked="*{status == null or status == ''}">
+            <span>すべて</span>
+        </label>
+        <label class="pill-option" th:each="opt : ${ {'選考中', '内定', 'お見送り', '辞退'} }">
+            <input type="radio" th:field="*{status}" th:value="${opt}">
+            <span th:text="${opt}">選考中</span>
+        </label>
+    </div>
+    <p id="status-error" class="error-text" th:if="${err}" th:errors="*{status}"></p>
+</fieldset>
+</form>
+<p id="keyword-error" class="error-text" th:if="${#fields.hasErrors('search.keyword')}" th:errors="${search.keyword}"></p>
+
+<!-- JSが有効ならカードで開き、無効なら登録ページへ移動する -->
+<a th:unless="${pick}" th:href="@{/register}" class="btn"
+   th:attr="data-sheet-src=@{/register}" data-sheet-select="#company-form" data-sheet-title="企業を登録">
+    <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>企業を登録
+</a>
+
+<section class="section" aria-labelledby="company-list-title">
+    <div class="section-head">
+        <h2 id="company-list-title"
+            th:text="(${filtered} ? '検索結果・' : '登録企業・') + ${#lists.size(companies)} + '社'">登録企業・3社</h2>
+    </div>
+
+    <!-- id="company-cards" はヘッダーの＋（予定を追加）のカードでも読み込む -->
+    <div id="company-cards">
+        <p th:if="${companies.isEmpty() and !#fields.hasErrors('search.*')}" class="empty"
+           th:text="${filtered} ? #{company.search.empty} : #{company.list.empty}">該当する企業がありません</p>
+
+        <a th:each="company : ${companies}"
+           th:href="${pick} ? @{/company/{id}/event(id=${company.companyId})} : @{/company/{id}(id=${company.companyId})}"
+           class="card card-link">
+            <span class="icon-circle"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
+            <span class="grow">
+                <span class="company-head">
+                    <span class="company-name" th:text="${company.companyName}">企業名</span>
+                    <span th:if="${!#strings.isEmpty(company.companyStatus)}" class="tag tag-dark"
+                          th:text="${company.companyStatus}">選考中</span>
+                </span>
+                <span class="sub one-line" th:if="${!#strings.isEmpty(company.applySource)}"
+                      th:text="'応募元：' + ${company.applySource}">応募元：リクナビ</span>
+                <span class="sub one-line" th:if="${company.nextEvent != null}"
+                      th:text="'次の予定：' + ${#temporals.format(company.nextEvent.startAt, 'M/d（E）')} + ${company.nextEvent.eventName}">次の予定：12/5（土）ES提出</span>
+                <span class="sub one-line" th:if="${company.nextEvent == null}">これからの予定はありません</span>
+            </span>
+            <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+        </a>
+    </div>
+</section>
+</main>
+
+<nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
+</body>
+</html>

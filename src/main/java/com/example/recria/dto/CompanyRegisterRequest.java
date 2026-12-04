@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
@@ -18,6 +19,12 @@ public class CompanyRegisterRequest {
 
     @Size(max = 1000)
     private String companyMemo;
+
+    @Pattern(regexp = CompanyOptions.STATUS_PATTERN)
+    private String companyStatus;
+
+    @Pattern(regexp = CompanyOptions.SOURCE_PATTERN)
+    private String applySource;
 
     @NotBlank
     @Size(max = 100)
@@ -68,4 +75,20 @@ public class CompanyRegisterRequest {
     public void setEventMemo(String eventMemo) { this.eventMemo = eventMemo; }
     public String getEventTag() { return eventTag; }
     public void setEventTag(String eventTag) { this.eventTag = eventTag; }
+
+    public String getCompanyStatus() {
+        return companyStatus;
+    }
+
+    public void setCompanyStatus(String companyStatus) {
+        this.companyStatus = companyStatus;
+    }
+
+    public String getApplySource() {
+        return applySource;
+    }
+
+    public void setApplySource(String applySource) {
+        this.applySource = applySource;
+    }
 }
