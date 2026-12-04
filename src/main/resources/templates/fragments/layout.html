@@ -29,7 +29,7 @@
             <svg th:replace="~{fragments/layout :: icon('menu')}"></svg>
         </a>
     </div>
-    <h1 th:if="${backUrl == null}" class="page-title" th:text="${title}">タイトル</h1>
+    <h1 th:if="${backUrl == null and !#strings.isEmpty(title)}" class="page-title" th:text="${title}">タイトル</h1>
 </header>
 
 <!-- flash attribute の完了メッセージ -->

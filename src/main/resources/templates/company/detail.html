@@ -1,39 +1,69 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ja">
-<head th:replace="~{fragments/layout :: head('企業詳細')}"></head>
+<head th:replace="~{fragments/layout :: head(${company.companyName})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header(${company.companyName}, '/company')}"></header>
+<header th:replace="~{fragments/layout :: header('企業詳細', '/company')}"></header>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<div class="card">
-    <div class="sub">企業情報</div>
-    <div class="pre" th:text="${#strings.isEmpty(company.companyInfo)} ? '未入力' : ${company.companyInfo}">企業情報</div>
-    <div class="sub">メモ</div>
-    <div class="pre" th:text="${#strings.isEmpty(company.companyMemo)} ? '未入力' : ${company.companyMemo}">メモ</div>
+<main>
+<div class="detail-hero">
+    <span class="icon-square"><svg th:replace="~{fragments/layout :: icon('building-2')}"></svg></span>
 </div>
-<a th:href="@{/company/{id}/edit(id=${company.companyId})}" class="btn btn-sub">企業情報を編集</a>
+<h1 class="page-title" th:text="${company.companyName}">株式会社〇〇</h1>
 
-<h2 class="section-title">予定一覧</h2>
-<div th:if="${company.events == null or company.events.isEmpty()}" class="empty">予定はありません</div>
-<div th:each="event : ${company.events}" class="card">
-    <div class="title">
-        <span th:text="${event.eventName}">一次面接</span>
-        <span class="tag" th:if="${!#strings.isEmpty(event.eventTag)}" th:text="${event.eventTag}">面接</span>
-    </div>
-    <div class="sub">
-        <span th:text="${#temporals.format(event.startAt, 'yyyy/MM/dd(E) HH:mm')}">2026/12/01 10:00</span>
-        <span th:if="${event.endAt != null}" th:text="'〜 ' + ${#temporals.format(event.endAt, 'HH:mm')}">〜 11:00</span>
-    </div>
-    <div class="sub pre" th:if="${!#strings.isEmpty(event.eventMemo)}" th:text="${event.eventMemo}">メモ</div>
-    <div class="sub" th:if="${!#strings.isEmpty(event.result)}" th:text="'結果：' + ${event.result}">結果：合格</div>
-    <a th:if="${event.eventTag == '面接'}"
-       th:href="@{/company/{cid}/{eid}/reflection(cid=${company.companyId},eid=${event.eventId})}">振り返りを見る・書く</a>
-</div>
+<a th:href="@{/company/{id}/edit(id=${company.companyId})}" class="btn btn-sub">
+    <svg th:replace="~{fragments/layout :: icon('pencil')}"></svg>企業情報を編集
+</a>
 
-<form th:action="@{/company/{id}/delete(id=${company.companyId})}" method="post"
+<section class="card info-block" aria-labelledby="info-title">
+    <h2 id="info-title" class="block-label">企業情報</h2>
+    <p th:if="${!#strings.isEmpty(company.companyInfo)}" class="pre" th:text="${company.companyInfo}">企業情報</p>
+    <p th:if="${#strings.isEmpty(company.companyInfo)}" class="muted">未登録</p>
+</section>
+
+<section class="section" aria-labelledby="events-title">
+    <div class="section-head">
+        <h2 id="events-title" th:text="'関連する予定・' + (${company.events == null} ? 0 : ${#lists.size(company.events)}) + '件'">関連する予定・1件</h2>
+        <a th:href="@{/company/{id}/event(id=${company.companyId})}" class="btn btn-sub btn-small">
+            <svg th:replace="~{fragments/layout :: icon('plus')}"></svg>予定を追加
+        </a>
+    </div>
+    <p th:if="${company.events == null or company.events.isEmpty()}" class="empty">予定はありません</p>
+    <div th:each="event : ${company.events}" class="card event-detail-card">
+        <a th:href="@{/company/{cid}/{eid}(cid=${company.companyId},eid=${event.eventId})}" class="card-link">
+            <span class="grow">
+                <span class="event-top">
+                    <span class="event-time"
+                          th:text="${#temporals.format(event.startAt, 'M/d（E）HH:mm')} + (${event.endAt != null} ? ' – ' + ${#temporals.format(event.endAt, 'HH:mm')} : '')">12/8（火）10:00 – 11:00</span>
+                    <span th:if="${!#strings.isEmpty(event.eventTag)}" class="tag" th:text="${event.eventTag}">面接</span>
+                </span>
+                <span class="event-name" th:text="${event.eventName}">一次面接</span>
+                <span class="event-company pre" th:if="${!#strings.isEmpty(event.eventMemo)}" th:text="${event.eventMemo}">メモ</span>
+                <span class="event-company" th:if="${!#strings.isEmpty(event.result)}" th:text="'結果：' + ${event.result}">結果：合格</span>
+            </span>
+            <svg th:replace="~{fragments/layout :: icon('chevron-right')}"></svg>
+        </a>
+        <a th:if="${event.eventTag == '面接'}" class="card-sublink"
+           th:href="@{/company/{cid}/{eid}/reflection(cid=${company.companyId},eid=${event.eventId})}">
+            <svg th:replace="~{fragments/layout :: icon('pencil')}"></svg>振り返りを見る・書く
+        </a>
+    </div>
+</section>
+
+<section class="card info-block section" aria-labelledby="memo-title">
+    <h2 id="memo-title" class="block-label">自分のメモ</h2>
+    <p th:if="${!#strings.isEmpty(company.companyMemo)}" class="pre" th:text="${company.companyMemo}">メモ</p>
+    <p th:if="${#strings.isEmpty(company.companyMemo)}" class="muted">未入力</p>
+</section>
+
+<form th:action="@{/company/{id}/delete(id=${company.companyId})}" method="post" class="danger-zone"
       onsubmit="return confirm('この企業と、紐づく予定・振り返りをすべて削除します。よろしいですか？');">
-    <button type="submit" class="btn btn-danger">企業を削除</button>
+    <button type="submit" class="btn btn-danger btn-small">
+        <svg th:replace="~{fragments/layout :: icon('trash-2')}"></svg>企業を削除
+    </button>
+    <p class="sub">紐づく予定と振り返りも削除されます</p>
 </form>
+</main>
 
 <nav th:replace="~{fragments/layout :: tabbar('company')}"></nav>
 </body>

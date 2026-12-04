@@ -160,8 +160,12 @@ class CompanyControllerTest {
                 .andExpect(view().name("company/detail"))
                 .andExpect(content().string(containsString("IT企業")))
                 .andExpect(content().string(containsString("一次面接")))
-                .andExpect(content().string(containsString("2026/12/01")))
-                .andExpect(content().string(containsString("/company/5/50/reflection")));
+                .andExpect(content().string(containsString("12/1（火）10:00")))
+                .andExpect(content().string(containsString("関連する予定・1件")))
+                .andExpect(content().string(containsString("href=\"/company/5/50\"")))
+                .andExpect(content().string(containsString("href=\"/company/5/event\"")))
+                .andExpect(content().string(containsString("/company/5/50/reflection")))
+                .andExpect(content().string(containsString("自分のメモ")));
     }
 
     @Test

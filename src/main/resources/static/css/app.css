@@ -214,6 +214,98 @@ input[type=text], input[type=search], input[type=datetime-local], textarea, sele
 }
 textarea { min-height: 120px; resize: vertical; }
 
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.form-section { font-size: 17px; font-weight: 700; margin: 28px 0 4px; padding-top: 16px; border-top: 1px solid var(--border); }
+form > .form-section:first-of-type { border-top: 0; padding-top: 0; margin-top: 8px; }
+.req {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    vertical-align: 1px;
+    background: var(--pill);
+    color: var(--text-sub);
+}
+.req-on { background: var(--text); color: #fff; }
+.hint { font-size: 12px; color: var(--text-sub); margin: -2px 0 6px; }
+[aria-invalid=true] { border-color: var(--danger); }
+input[aria-invalid=true], textarea[aria-invalid=true] { border-width: 2px; }
+
+/* ピル型ラジオボタン（選択中は黒地に✓） */
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill-option { position: relative; margin: 0; font-weight: 400; }
+form .pill-option { display: inline-block; margin: 0; }
+.pill-option input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.pill-option span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #c8c8c8;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.pill-option input:checked + span { background: var(--text); border-color: var(--text); color: #fff; }
+.pill-option input:checked + span::before { content: "✓"; margin-right: 6px; }
+.pill-option input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* 警告カード */
+.warning:focus { outline: none; }
+.warning-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.warning-head .icon { width: 24px; height: 24px; }
+.warning-head h2 { font-size: 16px; font-weight: 700; }
+.warning p + p, .warning p + ul, .warning ul + p { margin-top: 6px; }
+.warning-list { margin: 6px 0 0; padding-left: 20px; font-weight: 700; }
+.warning .btn { margin: 12px 0 0; }
+
+/* ---------- 企業詳細 ---------- */
+.detail-hero { margin-top: 8px; }
+.icon-square {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+.icon-square .icon { width: 26px; height: 26px; }
+.detail-hero + .page-title { margin-top: 12px; }
+.block-label { font-size: 12px; font-weight: 700; color: var(--text-sub); margin-bottom: 6px; }
+.info-block { margin-top: 4px; }
+.muted { color: var(--text-sub); }
+.event-detail-card { padding: 0; }
+.event-detail-card > .card-link { padding: 16px; border-radius: var(--radius); }
+.card-sublink {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.card-sublink .icon { width: 16px; height: 16px; }
+.danger-zone { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); text-align: center; }
+.danger-zone .btn { margin: 0 auto 6px; }
+.danger-zone .sub { font-size: 12px; }
+
+/* ---------- エラー画面 ---------- */
+.error-page { text-align: center; padding: 48px 8px 0; }
+.icon-circle-lg { width: 72px; height: 72px; }
+.icon-circle-lg .icon { width: 36px; height: 36px; }
+.error-title { font-size: 20px; font-weight: 700; line-height: 1.5; margin: 20px 0 8px; }
+.error-page .btn { margin-top: 28px; }
+
 /* ---------- ボタン ---------- */
 .btn {
     display: flex;
@@ -238,6 +330,9 @@ textarea { min-height: 120px; resize: vertical; }
 .btn-sub { background: #fff; color: var(--text); border-color: #c8c8c8; }
 .btn-sub:hover { background: #fafafa; }
 .btn-danger { background: #fff; color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: #fef2f2; }
+.btn-small { width: auto; min-height: 44px; padding: 8px 14px; margin: 0; font-size: 14px; }
+.btn-small .icon { width: 18px; height: 18px; }
 .search-form { display: flex; gap: 8px; }
 .search-form .btn { width: auto; margin: 0; padding: 12px 18px; }
 .search-box {
